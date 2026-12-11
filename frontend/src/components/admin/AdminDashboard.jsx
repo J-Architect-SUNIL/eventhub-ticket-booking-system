@@ -1,32 +1,140 @@
-import { ArrowRight, MapPin } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useDashboard } from "../../hooks/useDashboard.js";
+import { addEventSeats, createEvent, deleteEvent, updateEvent } from "../../services/eventService.js";
+import { formatPrice } from "../../utils/format.js";
 import Brand from "../common/Brand.jsx";
 import Button from "../common/Button.jsx";
 import Footer from "../layout/Footer.jsx";
-import { formatDate } from "../../utils/format.js";
+import AdminEventForm from "./AdminEventForm.jsx";
+import AdminEventTable from "./AdminEventTable.jsx";
 
-const daysFromNow = (days, hour) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  date.setHours(hour, 0, 0, 0);
-  return date;
+const EMPTY_EVENT = {
+  name: "",
+  venue: "",
+  category: "",
+  dateTime: "",
+  ticketPrice: "",
+  seatsAvailable: "",
 };
 
-const EVENT_OVERVIEW = [
-  { name: "Indie Music Festival", venue: "Bengaluru", startsAt: daysFromNow(6, 19), bookings: 428, capacity: 600, status: "Published" },
-  { name: "Future Tech Summit", venue: "Hyderabad", startsAt: daysFromNow(9, 9), bookings: 315, capacity: 450, status: "Published" },
-  { name: "Champions Arena", venue: "Mumbai", startsAt: daysFromNow(14, 18), bookings: 176, capacity: 500, status: "Review" },
-];
-
-const METRICS = [
-  { label: "Active events", value: "18", note: "Across 6 categories" },
-  { label: "Ticket bookings", value: "1,248", note: "Across all events" },
-  { label: "Registered users", value: "864", note: "EventHub members" },
-  { label: "Gross ticket sales", value: "₹8.4L", note: "Before fees and refunds" },
-];
+function toDateTimeInput(date) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+}
 
 export default function AdminDashboard({ user, onSignOut }) {
+  const { dashboard, loading, error, reload } = useDashboard(user);
+  const [eventForm, setEventForm] = useState(EMPTY_EVENT);
+  const [editingEventId, setEditingEventId] = useState(null);
+  const [seatEventId, setSeatEventId] = useState(null);
+  const [seatCount, setSeatCount] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState("");
   const adminName = user?.name || "EventHub admin";
+  const events = dashboard?.events || [];
+  const metrics = dashboard?.metrics;
+
+  const metricCards = metrics ? [
+    { label: "Active events", value: metrics.activeEvents.toLocaleString(), note: "Currently upcoming" },
+    { label: "Ticket bookings", value: metrics.ticketBookings.toLocaleString(), note: "Across all events" },
+    { label: "Registered users", value: metrics.registeredUsers.toLocaleString(), note: "EventHub members" },
+    { label: "Gross ticket sales", value: formatPrice(metrics.grossTicketSales), note: "Before fees and refunds" },
+  ] : [];
+
+  function handleEventFieldChange(change) {
+    const { name, value } = change.target;
+    setEventForm((current) => ({ ...current, [name]: value }));
+  }
+
+  function startEditingEvent(event) {
+    setEditingEventId(event.id);
+    setFormError("");
+    setEventForm({
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      dateTime: toDateTimeInput(event.startsAt),
+      ticketPrice: String(event.price),
+      seatsAvailable: String(event.seatsAvailable ?? Math.max(0, event.capacity - event.bookings)),
+    });
+  }
+
+  function cancelEditingEvent() {
+    setEditingEventId(null);
+    setEventForm(EMPTY_EVENT);
+  }
+
+  async function saveEvent(submitEvent) {
+    submitEvent.preventDefault();
+    setIsSaving(true);
+    setFormError("");
+
+    try {
+      const event = {
+        name: eventForm.name.trim(),
+        venue: eventForm.venue.trim(),
+        category: eventForm.category.trim().toLowerCase(),
+        dateTime: new Date(eventForm.dateTime).toISOString(),
+        ticketPrice: Number(eventForm.ticketPrice),
+        seatsAvailable: Number(eventForm.seatsAvailable),
+      };
+
+      if (editingEventId === null) {
+        await createEvent({ token: user.token, event });
+      } else {
+        await updateEvent({ token: user.token, eventId: editingEventId, event });
+      }
+
+      cancelEditingEvent();
+      await reload();
+    } catch (saveError) {
+      setFormError(saveError.message || "Unable to save the event.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function removeEvent(event) {
+    if (!window.confirm(`Delete "${event.name}"?`)) return;
+    setIsSaving(true);
+    setFormError("");
+
+    try {
+      await deleteEvent({ token: user.token, eventId: event.id });
+      if (editingEventId === event.id) cancelEditingEvent();
+      if (seatEventId === event.id) setSeatEventId(null);
+      await reload();
+    } catch (deleteError) {
+      setFormError(deleteError.message || "Unable to delete the event.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function saveAddedSeats(submitEvent) {
+    submitEvent.preventDefault();
+    const quantity = Number(seatCount);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      setFormError("Enter a whole number of seats greater than zero.");
+      return;
+    }
+
+    setIsSaving(true);
+    setFormError("");
+    try {
+      await addEventSeats({ token: user.token, eventId: seatEventId, quantity });
+      setSeatEventId(null);
+      setSeatCount("");
+      await reload();
+    } catch (seatError) {
+      setFormError(seatError.message || "Unable to add seats.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-alt">
@@ -37,7 +145,7 @@ export default function AdminDashboard({ user, onSignOut }) {
             <span className="hidden text-sm font-semibold text-muted sm:inline">Admin workspace</span>
             {onSignOut && <Button variant="outline" onClick={onSignOut}>Sign out</Button>}
             <span className="grid h-10 w-10 place-items-center rounded-full bg-soft text-sm font-bold text-softink" aria-label={`Administrator ${adminName}`}>
-              {adminName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+              {adminName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
             </span>
           </div>
         </div>
@@ -55,12 +163,8 @@ export default function AdminDashboard({ user, onSignOut }) {
           </Link>
         </div>
 
-        <p role="note" className="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
-          Admin dashboard preview: metrics and event activity are sample data. Connect the admin API to load live records.
-        </p>
-
         <section aria-label="Administration overview" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {METRICS.map((metric) => (
+          {metricCards.map((metric) => (
             <article key={metric.label} className="rounded-2xl border border-line bg-surface p-5">
               <p className="text-sm font-semibold text-muted">{metric.label}</p>
               <p className="mt-4 text-3xl font-extrabold tracking-tight">{metric.value}</p>
@@ -69,44 +173,34 @@ export default function AdminDashboard({ user, onSignOut }) {
           ))}
         </section>
 
-        <section aria-labelledby="admin-events-title" className="mt-9">
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <div>
-              <h2 id="admin-events-title" className="text-xl font-bold">Event performance</h2>
-              <p className="mt-1 text-sm text-muted">A snapshot of upcoming events and ticket capacity.</p>
-            </div>
-            <span className="text-sm font-semibold text-muted">Sample data</span>
-          </div>
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-            <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="border-b border-line bg-alt text-xs uppercase tracking-wide text-muted">
-                <tr>
-                  <th scope="col" className="px-5 py-3 font-bold">Event</th>
-                  <th scope="col" className="px-5 py-3 font-bold">Date</th>
-                  <th scope="col" className="px-5 py-3 font-bold">Bookings</th>
-                  <th scope="col" className="px-5 py-3 font-bold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {EVENT_OVERVIEW.map((event) => (
-                  <tr key={event.name}>
-                    <td className="px-5 py-4">
-                      <p className="font-bold">{event.name}</p>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-muted"><MapPin size={12} />{event.venue}</p>
-                    </td>
-                    <td className="px-5 py-4 text-muted">{formatDate(event.startsAt)}</td>
-                    <td className="px-5 py-4 font-semibold">{event.bookings} <span className="font-normal text-muted">/ {event.capacity}</span></td>
-                    <td className="px-5 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${event.status === "Published" ? "bg-[#e8f5ee] text-ok" : "bg-soft text-softink"}`}>
-                        {event.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <AdminEventForm
+          event={eventForm}
+          isEditing={editingEventId !== null}
+          isSaving={isSaving}
+          error={formError}
+          onChange={handleEventFieldChange}
+          onSubmit={saveEvent}
+          onCancel={cancelEditingEvent}
+        />
+        <AdminEventTable
+          events={events}
+          loading={loading}
+          error={error}
+          reload={reload}
+          isSaving={isSaving}
+          isAddingSeats={(eventId) => seatEventId === eventId}
+          seatCount={seatCount}
+          onEdit={startEditingEvent}
+          onDelete={removeEvent}
+          onShowSeatForm={(eventId) => {
+            setSeatEventId(eventId);
+            setSeatCount("");
+            setFormError("");
+          }}
+          onSeatCountChange={(change) => setSeatCount(change.target.value)}
+          onAddSeats={saveAddedSeats}
+          onCancelSeats={() => setSeatEventId(null)}
+        />
       </main>
       <Footer />
     </div>

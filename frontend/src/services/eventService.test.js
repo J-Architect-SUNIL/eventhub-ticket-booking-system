@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
+import { categoriesApi } from "../api/categoriesApi.js";
 import { eventsApi } from "../api/eventsApi.js";
-import { countByCategory, filterEvents, getUpcomingEvents, toEvent } from "./eventService.js";
+import { countByCategory, filterEvents, getCategories, getEvents, toEvent } from "./eventService.js";
 
 const NOW = new Date("2026-01-01T10:00:00Z").getTime();
 const dto = (o) => ({ id: 1, eventCode: "X1", name: "Rock Night", venue: "Hall A", category: "concert", dateTime: "2026-01-05T18:00:00Z", ticketPrice: 500, seatsAvailable: 10, ...o });
@@ -13,12 +14,19 @@ describe("toEvent", () => {
   });
 });
 
-describe("getUpcomingEvents", () => {
-  test("drops started events and sorts soonest first", async () => {
+describe("getEvents", () => {
+  test("returns past events after upcoming events, with both groups sorted", async () => {
     vi.spyOn(eventsApi, "fetchEvents").mockResolvedValue([
       dto({ id: 1, dateTime: "2026-01-09T18:00:00Z" }), dto({ id: 2, dateTime: "2025-12-30T18:00:00Z" }), dto({ id: 3, dateTime: "2026-01-02T18:00:00Z" }),
     ]);
-    expect((await getUpcomingEvents(NOW)).map((e) => e.id)).toEqual([3, 1]);
+    expect((await getEvents(NOW)).map((e) => e.id)).toEqual([3, 1, 2]);
+  });
+});
+
+describe("getCategories", () => {
+  test("maps category records from the API for the UI", async () => {
+    vi.spyOn(categoriesApi, "fetchCategories").mockResolvedValue([{ id: "community", name: "Community" }]);
+    expect(await getCategories()).toMatchObject([{ id: "community", label: "Community" }]);
   });
 });
 
@@ -28,6 +36,14 @@ describe("filterEvents / countByCategory", () => {
     expect(filterEvents(list, { category: "concert" })).toHaveLength(1);
     expect(filterEvents(list, { text: "hub" })[0].name).toBe("Tech Talk");
     expect(filterEvents(list, { category: "sports" })).toHaveLength(0);
+  });
+  test("filters by inclusive date and price bounds", () => {
+    const datedList = [
+      toEvent(dto({ dateTime: "2026-01-05T18:00:00Z", ticketPrice: 300 }), NOW),
+      toEvent(dto({ id: 2, dateTime: "2026-01-09T18:00:00Z", ticketPrice: 700 }), NOW),
+    ];
+    expect(filterEvents(datedList, { fromDate: "2026-01-06", maxPrice: "700" })).toHaveLength(1);
+    expect(filterEvents(datedList, { minPrice: "400", maxPrice: "600" })).toHaveLength(0);
   });
   test("counts per category", () => expect(countByCategory(list)).toEqual({ concert: 1, conference: 1 }));
 });

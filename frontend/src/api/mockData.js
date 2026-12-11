@@ -10,3 +10,47 @@ export const EVENT_DTOS = [
   { id: 6, eventCode: "EV006", name: "Product Design Day", venue: "Tech Hub, Pune", category: "conference", dateTime: at(27, 10), ticketPrice: 1299, seatsAvailable: 60 },
   { id: 7, eventCode: "EV007", name: "Last Night at the Opera", venue: "Academy of Fine Arts, Kolkata", category: "theatre", dateTime: at(-1, 19), ticketPrice: 699, seatsAvailable: 25 },
 ];
+
+export const MOCK_CATEGORY_DTOS = [
+  { id: "concert", name: "Concerts" },
+  { id: "conference", name: "Conferences" },
+  { id: "sports", name: "Sports" },
+  { id: "theatre", name: "Theatre" },
+];
+
+export const MOCK_ACCOUNTS = [
+  {
+    email: "demo.user@eventhub.test",
+    password: "user12345",
+    user: { id: "demo-user-001", role: "user", name: "Maya Chen", email: "demo.user@eventhub.test" },
+  },
+  {
+    email: "demo.admin@eventhub.test",
+    password: "admin12345",
+    user: { id: "demo-admin-001", role: "admin", name: "Alex Admin", email: "demo.admin@eventhub.test" },
+  },
+];
+
+export const MOCK_USER_DASHBOARDS = {
+  "demo-user-001": {
+    bookingRecords: [{ eventId: 1, reference: "EH-20481", tickets: 2 }, { eventId: 3, reference: "EH-20516", tickets: 1 }],
+    savedEventIds: [2, 4, 6],
+    eventsAttended: 4,
+  },
+};
+
+export const MOCK_ADMIN_METRICS = {
+  ticketBookings: 1248,
+  registeredUsers: 864,
+  grossTicketSales: 840000,
+};
+
+export const MOCK_ADMIN_EVENT_STATS = [
+  { eventId: 1, bookings: 428, capacity: 600, status: "Published" },
+  { eventId: 2, bookings: 315, capacity: 450, status: "Published" },
+  { eventId: 3, bookings: 176, capacity: 500, status: "Review" },
+  { eventId: 4, bookings: 0, capacity: 45, status: "Published" },
+  { eventId: 5, bookings: 300, capacity: 300, status: "Published" },
+  { eventId: 6, bookings: 0, capacity: 60, status: "Published" },
+  { eventId: 7, bookings: 0, capacity: 25, status: "Completed" },
+];
