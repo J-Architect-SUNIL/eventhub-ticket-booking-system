@@ -16,7 +16,7 @@ import { scrollToSection } from "../utils/format.js";
 export default function LandingPage() {
   const { events, counts, loading, error, category, setCategory, setText, reload } = useEvents();
   const toast = useToast();
-  const comingSoon = () => toast.show("Login and booking screens come in the next step.");
+  const comingSoon = () => toast.show("Online booking is coming in the next step.");
 
   const search = (text) => { setText(text); scrollToSection("events"); };
   const pickCategory = (id) => { setCategory(id); scrollToSection("events"); };
@@ -24,7 +24,7 @@ export default function LandingPage() {
 
   return (
     <div id="top">
-      <Navbar onLogin={comingSoon} onSignup={comingSoon} />
+      <Navbar />
       <main>
         <Hero onSearch={search} />
         <CategoryGrid counts={counts} onSelect={pickCategory} />
@@ -32,7 +32,7 @@ export default function LandingPage() {
           onCategory={setCategory} onBook={comingSoon} onRetry={reload} onViewAll={viewAll} />
         <HowItWorks />
         <Features />
-        <CtaBanner onSignup={comingSoon} onLogin={comingSoon} />
+        <CtaBanner />
       </main>
       <Footer />
       <Toast message={toast.message} />
