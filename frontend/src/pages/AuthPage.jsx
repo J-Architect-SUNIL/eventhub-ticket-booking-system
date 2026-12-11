@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/common/Button.jsx";
-import { DEMO_ACCOUNTS } from "../constants/demoAccounts.js";
+import { authApi } from "../api/authApi.js";
 
 function AuthField({ id, label, type, autoComplete, minLength }) {
   return (
@@ -24,36 +24,51 @@ function AuthField({ id, label, type, autoComplete, minLength }) {
 export default function AuthPage({ mode, onLogin }) {
   const isRegister = mode === "register";
   const [feedback, setFeedback] = useState(null);
+  const [demoAccounts, setDemoAccounts] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  function handleSubmit(event) {
+  useEffect(() => {
+    let active = true;
+    authApi.fetchDemoAccounts().then((accounts) => {
+      if (active) setDemoAccounts(accounts);
+    }).catch((error) => {
+      if (active) setFeedback({ type: "error", message: error.message || "Unable to load demo accounts." });
+    });
+    return () => { active = false; };
+  }, []);
+
+  async function handleSubmit(event) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") || "").trim().toLowerCase();
+    const password = String(formData.get("password") || "");
 
-    if (!isRegister) {
-      const email = String(formData.get("email") || "").trim().toLowerCase();
-      const password = String(formData.get("password") || "");
-      const account = DEMO_ACCOUNTS.find((item) => item.email === email && item.password === password);
-
-      if (!account) {
-        setFeedback({ type: "error", message: "Use one of the demo accounts shown below to preview a dashboard." });
-        return;
-      }
-
-      onLogin(account.user);
-      navigate("/dashboard");
-      return;
-    }
-
-    if (isRegister && formData.get("password") !== formData.get("confirmPassword")) {
+    if (isRegister && password !== formData.get("confirmPassword")) {
       setFeedback({ type: "error", message: "Your passwords do not match." });
       return;
     }
 
-    setFeedback({
-      type: "status",
-      message: "Authentication is not connected yet. Your information has not been sent.",
-    });
+    setIsSubmitting(true);
+    setFeedback(null);
+    try {
+      if (isRegister) {
+        await authApi.register({
+          name: String(formData.get("name") || "").trim(),
+          email,
+          password,
+        });
+        setFeedback({ type: "status", message: "Account created. You can now log in." });
+      } else {
+        const session = await authApi.login({ email, password });
+        onLogin(session);
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      setFeedback({ type: "error", message: error.message || "Authentication failed. Please try again." });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -105,14 +120,14 @@ export default function AuthPage({ mode, onLogin }) {
             {isRegister ? "Save the events you love and make your next plan." : "Your next great event is just around the corner."}
           </p>
 
-          {!isRegister && (
+          {!isRegister && demoAccounts.length > 0 && (
             <div role="note" className="mt-5 rounded-xl border border-line bg-alt p-4 text-sm">
               <p className="font-bold">Demo access only</p>
-              <p className="mt-1 text-muted">Use either account to preview its role-specific dashboard. No server authentication is performed.</p>
+              <p className="mt-1 text-muted">Use either account to preview its role-specific dashboard through the mock API.</p>
               <div className="mt-3 space-y-2 text-muted">
-                {DEMO_ACCOUNTS.map((account) => (
+                {demoAccounts.map((account) => (
                   <p key={account.email}>
-                    <span className="font-semibold text-ink">{account.user.role === "admin" ? "Admin" : "User"}:</span>{" "}
+                    <span className="font-semibold text-ink">{account.role === "admin" ? "Admin" : "User"}:</span>{" "}
                     <code>{account.email}</code> / <code>{account.password}</code>
                   </p>
                 ))}
@@ -132,8 +147,8 @@ export default function AuthPage({ mode, onLogin }) {
               </p>
             )}
 
-            <Button className="w-full justify-center py-3">
-              {isRegister ? "Create account" : "Log in"}
+            <Button disabled={isSubmitting} className="w-full justify-center py-3">
+              {isSubmitting ? "Please wait…" : isRegister ? "Create account" : "Log in"}
             </Button>
           </form>
 

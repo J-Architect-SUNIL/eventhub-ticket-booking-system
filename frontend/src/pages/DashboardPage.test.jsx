@@ -1,23 +1,79 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import App from "../App.jsx";
 import DashboardPage from "./DashboardPage.jsx";
 
-test("renders the user dashboard for a user role", () => {
-  render(<MemoryRouter><DashboardPage user={{ role: "user", name: "Avery Chen", email: "avery@example.com" }} /></MemoryRouter>);
+test("renders user dashboard activity from the account data source", async () => {
+  render(<MemoryRouter><DashboardPage user={{ id: "demo-user-001", role: "user", name: "Avery Chen", email: "avery@example.com" }} /></MemoryRouter>);
 
   expect(screen.getByRole("heading", { name: "Welcome back, Avery Chen" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "My upcoming tickets" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "My bookings" })).toBeTruthy();
   expect(screen.getByText("avery@example.com")).toBeTruthy();
+  expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
+  expect(screen.getByText("Events attended").parentElement.textContent).toContain("4");
 });
 
-test("renders the admin dashboard for an admin role", () => {
-  render(<MemoryRouter><DashboardPage user={{ role: "admin", name: "Alex Admin" }} /></MemoryRouter>);
+test("cancelling a booking marks it cancelled in the booking list", async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter><DashboardPage user={{
+    id: "demo-user-001",
+    role: "user",
+    name: "Maya Chen",
+    token: "mock-token-demo-user-001",
+  }} /></MemoryRouter>);
+
+  const cancelButtons = await screen.findAllByRole("button", { name: "Cancel booking" });
+  await user.click(cancelButtons[0]);
+  expect(await screen.findByText("Cancelled")).toBeTruthy();
+});
+
+test("renders admin metrics and events from the dashboard data source", async () => {
+  render(<MemoryRouter><DashboardPage user={{ id: "demo-admin-001", role: "admin", name: "Alex Admin" }} /></MemoryRouter>);
 
   expect(screen.getByRole("heading", { name: "Welcome, Alex Admin" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Event performance" })).toBeTruthy();
   expect(screen.getByRole("table")).toBeTruthy();
+  expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
+  expect(screen.getByText("Registered users").parentElement.textContent).toContain("864");
+});
+
+test("admin can create, edit, add seats to, and delete an event", async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter><DashboardPage user={{
+    id: "demo-admin-001",
+    role: "admin",
+    name: "Alex Admin",
+    token: "mock-token-demo-admin-001",
+  }} /></MemoryRouter>);
+  await screen.findByText("Indie Music Festival");
+
+  await user.type(screen.getByLabelText("Event name"), "Test Showcase");
+  await user.type(screen.getByLabelText("Venue"), "Main Hall");
+  await user.type(screen.getByLabelText("Category ID"), "concert");
+  fireEvent.change(screen.getByLabelText("Date and time"), { target: { value: "2027-06-20T19:00" } });
+  await user.type(screen.getByLabelText("Ticket price"), "50");
+  await user.type(screen.getByLabelText("Available seats"), "10");
+  await user.click(screen.getByRole("button", { name: "Add event" }));
+
+  let eventRow = await screen.findByRole("row", { name: /Test Showcase/ });
+  await user.click(within(eventRow).getByRole("button", { name: "Add seats" }));
+  await user.type(screen.getByLabelText("Seats to add to Test Showcase"), "4");
+  await user.click(within(eventRow).getByRole("button", { name: "Add", exact: true }));
+  await waitFor(() => expect(eventRow.textContent).toContain("0 / 14"));
+
+  await user.click(within(eventRow).getByRole("button", { name: "Edit" }));
+  const nameInput = screen.getByLabelText("Event name");
+  await user.clear(nameInput);
+  await user.type(nameInput, "Updated Showcase");
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  eventRow = await screen.findByRole("row", { name: /Updated Showcase/ });
+
+  const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+  await user.click(within(eventRow).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.queryByText("Updated Showcase")).toBeNull());
+  confirmSpy.mockRestore();
 });
 
 test("does not display a role dashboard until an account role is available", () => {
