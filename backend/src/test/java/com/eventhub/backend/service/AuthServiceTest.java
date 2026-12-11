@@ -17,6 +17,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
 
+import org.mockito.Spy;
+import com.eventhub.backend.mapper.UserMapper;
+
+
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
@@ -25,6 +29,9 @@ class AuthServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Spy
+    private UserMapper userMapper = new UserMapper();
 
     @InjectMocks
     private AuthService authService;
