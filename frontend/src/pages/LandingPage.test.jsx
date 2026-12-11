@@ -4,15 +4,17 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, test } from "vitest";
 import LandingPage from "./LandingPage.jsx";
 
-const eventsRegion = () => within(screen.getByRole("region", { name: /upcoming events/i }));
-const renderLandingPage = () => render(<MemoryRouter><LandingPage /></MemoryRouter>);
+const eventsRegion = () => within(screen.getByRole("region", { name: /^events$/i }));
+const demoUser = { id: "demo-user-001", role: "user", name: "Maya Chen", token: "mock-token-demo-user-001" };
+const renderLandingPage = (user = demoUser) => render(<MemoryRouter><LandingPage user={user} /></MemoryRouter>);
 
-test("loads events, filters by category and by search, and shows sold-out state", async () => {
+test("loads upcoming and past events, filters by category and search, and shows unavailable states", async () => {
   const u = userEvent.setup();
   renderLandingPage();
   expect(await eventsRegion().findByText("Indie Music Festival")).toBeTruthy();
   expect(eventsRegion().getByRole("button", { name: "Sold out" }).disabled).toBe(true);
-  expect(eventsRegion().queryByText("Last Night at the Opera")).toBeNull(); // already started
+  expect(eventsRegion().getByText("Last Night at the Opera")).toBeTruthy();
+  expect(eventsRegion().getByRole("button", { name: "Past event" }).disabled).toBe(true);
 
   await u.click(screen.getByRole("button", { name: "Conferences" }));
   expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull();
@@ -25,10 +27,26 @@ test("loads events, filters by category and by search, and shows sold-out state"
   expect(eventsRegion().queryByText("Champions Arena")).toBeNull();
 });
 
-test("Book shows the coming-soon toast", async () => {
+test("selects ticket quantity before creating a booking", async () => {
   const u = userEvent.setup();
   renderLandingPage();
   await eventsRegion().findByText("Indie Music Festival");
+  await u.clear(screen.getByLabelText("Ticket quantity for Indie Music Festival"));
+  await u.type(screen.getByLabelText("Ticket quantity for Indie Music Festival"), "2");
   await u.click(eventsRegion().getAllByRole("button", { name: "Book" })[0]);
-  expect(screen.getByRole("status").textContent).toMatch(/next step/i);
+  expect(await screen.findByText(/2 tickets booked/i)).toBeTruthy();
+});
+
+test("filters events by date and price ranges", async () => {
+  const u = userEvent.setup();
+  renderLandingPage();
+  await eventsRegion().findByText("Future Tech Summit");
+  const targetDate = new Date();
+  targetDate.setDate(targetDate.getDate() + 9);
+  const dateValue = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
+  await u.type(screen.getByLabelText("From date"), dateValue);
+  await u.type(screen.getByLabelText("To date"), dateValue);
+  await u.type(screen.getByLabelText("Minimum price"), "1000");
+  expect(eventsRegion().getByText("Future Tech Summit")).toBeTruthy();
+  expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull();
 });
