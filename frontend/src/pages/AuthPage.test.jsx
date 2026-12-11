@@ -32,3 +32,30 @@ test("register form checks matching passwords and does not claim to create an ac
   await user.click(screen.getByRole("button", { name: "Create account" }));
   expect(screen.getByRole("status").textContent).toMatch(/authentication is not connected/i);
 });
+
+test("demo user credentials open the user dashboard and sign out returns to login", async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={["/login"]}><App /></MemoryRouter>);
+
+  await user.type(screen.getByLabelText("Email address"), "demo.user@eventhub.test");
+  await user.type(screen.getByLabelText("Password"), "user12345");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+
+  expect(screen.getByRole("heading", { name: "Welcome back, Maya Chen" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "My upcoming tickets" })).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  expect(screen.getByRole("heading", { name: "Log in to EventHub" })).toBeTruthy();
+});
+
+test("demo admin credentials open the admin dashboard", async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={["/login"]}><App /></MemoryRouter>);
+
+  await user.type(screen.getByLabelText("Email address"), "demo.admin@eventhub.test");
+  await user.type(screen.getByLabelText("Password"), "admin12345");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+
+  expect(screen.getByRole("heading", { name: "Welcome, Alex Admin" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Event performance" })).toBeTruthy();
+});

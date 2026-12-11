@@ -14,6 +14,7 @@ export default function Navbar() {
         <Brand />
         <nav aria-label="Main" className="hidden gap-7 text-sm font-semibold text-muted md:flex">
           {LINKS.map(([href, label]) => <a key={href} href={href} className="hover:text-ink">{label}</a>)}
+          <Link to="/dashboard" className="hover:text-ink">Dashboard</Link>
         </nav>
         <div className="hidden gap-2.5 sm:flex">
           <Button as={Link} to="/login" variant="outline">Log in</Button>
@@ -26,6 +27,7 @@ export default function Navbar() {
       {menuOpen && <nav aria-label="Mobile main" className="border-t border-line bg-bg px-5 py-4 sm:hidden">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-1">
           {LINKS.map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted hover:bg-alt hover:text-ink">{label}</a>)}
+          <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted hover:bg-alt hover:text-ink">Dashboard</Link>
           <div className="mt-2 flex gap-2 border-t border-line pt-3">
             <Button as={Link} to="/login" variant="outline">Log in</Button>
             <Button as={Link} to="/register">Get started</Button>
