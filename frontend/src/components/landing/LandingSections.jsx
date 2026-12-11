@@ -1,5 +1,6 @@
 import { Grid2X2, LockKeyhole, Tag, Undo2 } from "lucide-react";
 import Button from "../common/Button.jsx";
+import { Link } from "react-router-dom";
 import Section from "./Section.jsx";
 
 const STEPS = [
@@ -47,15 +48,15 @@ export function Features() {
   );
 }
 
-export function CtaBanner({ onSignup, onLogin }) {
+export function CtaBanner() {
   return (
     <Section id="join">
       <div className="rounded-2xl bg-[#102c3c] px-8 py-12 text-center text-white sm:px-12 sm:py-16">
         <h2 className="text-[clamp(26px,4vw,38px)] font-bold tracking-[-0.04em]">Ready for your next great night out?</h2>
         <p className="mx-auto mb-6 mt-2.5 max-w-[460px] opacity-90">Create a free account and book your first event in under a minute.</p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button large variant="light" onClick={onSignup}>Create free account</Button>
-          <Button large variant="ghostLight" onClick={onLogin}>Log in</Button>
+          <Button as={Link} to="/register" large variant="light">Create free account</Button>
+          <Button as={Link} to="/login" large variant="ghostLight">Log in</Button>
         </div>
       </div>
     </Section>
