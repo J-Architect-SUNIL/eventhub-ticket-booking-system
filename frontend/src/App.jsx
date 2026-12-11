@@ -1,13 +1,24 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useState } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AuthPage from "./pages/AuthPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 
 export default function App() {
+  const [user, setUser] = useState(null);
+  const navigate = useNavigate();
+
+  function signOut() {
+    setUser(null);
+    navigate("/login");
+  }
+
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<AuthPage mode="login" />} />
+      <Route path="/login" element={<AuthPage mode="login" onLogin={setUser} />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route path="/dashboard" element={<DashboardPage user={user} onSignOut={signOut} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

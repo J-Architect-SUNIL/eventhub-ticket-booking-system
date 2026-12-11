@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Sparkles } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/common/Button.jsx";
+import { DEMO_ACCOUNTS } from "../constants/demoAccounts.js";
 
 function AuthField({ id, label, type, autoComplete, minLength }) {
   return (
@@ -20,13 +21,29 @@ function AuthField({ id, label, type, autoComplete, minLength }) {
   );
 }
 
-export default function AuthPage({ mode }) {
+export default function AuthPage({ mode, onLogin }) {
   const isRegister = mode === "register";
   const [feedback, setFeedback] = useState(null);
+  const navigate = useNavigate();
 
   function handleSubmit(event) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+
+    if (!isRegister) {
+      const email = String(formData.get("email") || "").trim().toLowerCase();
+      const password = String(formData.get("password") || "");
+      const account = DEMO_ACCOUNTS.find((item) => item.email === email && item.password === password);
+
+      if (!account) {
+        setFeedback({ type: "error", message: "Use one of the demo accounts shown below to preview a dashboard." });
+        return;
+      }
+
+      onLogin(account.user);
+      navigate("/dashboard");
+      return;
+    }
 
     if (isRegister && formData.get("password") !== formData.get("confirmPassword")) {
       setFeedback({ type: "error", message: "Your passwords do not match." });
@@ -87,6 +104,21 @@ export default function AuthPage({ mode }) {
           <p className="mt-2 text-sm leading-6 text-muted">
             {isRegister ? "Save the events you love and make your next plan." : "Your next great event is just around the corner."}
           </p>
+
+          {!isRegister && (
+            <div role="note" className="mt-5 rounded-xl border border-line bg-alt p-4 text-sm">
+              <p className="font-bold">Demo access only</p>
+              <p className="mt-1 text-muted">Use either account to preview its role-specific dashboard. No server authentication is performed.</p>
+              <div className="mt-3 space-y-2 text-muted">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <p key={account.email}>
+                    <span className="font-semibold text-ink">{account.user.role === "admin" ? "Admin" : "User"}:</span>{" "}
+                    <code>{account.email}</code> / <code>{account.password}</code>
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-4">
             {isRegister && <AuthField id="name" label="Full name" type="text" autoComplete="name" />}
