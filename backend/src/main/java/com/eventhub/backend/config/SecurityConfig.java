@@ -54,6 +54,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")
 
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/events/*/add-seats"
+                        ).hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
 

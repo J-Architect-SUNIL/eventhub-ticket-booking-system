@@ -140,12 +140,36 @@ public class EventService {
         }
     }
 
+    @Transactional
     public EventResponse addSeats(
             Long id,
             AddSeatsRequest request
     ) {
-        throw new UnsupportedOperationException(
-                "Add seats not implemented"
+        if (request.seats() == null || request.seats() <= 0) {
+            throw new IllegalArgumentException(
+                    "Seats must be greater than zero"
+            );
+        }
+
+        Event event = eventRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Event not found")
+                );
+
+        if (request.seats() > Integer.MAX_VALUE
+                - event.getSeatsAvailable()) {
+
+            throw new IllegalArgumentException(
+                    "Seat count exceeds maximum allowed limit"
+            );
+        }
+
+        event.setSeatsAvailable(
+                event.getSeatsAvailable() + request.seats()
+        );
+
+        return eventMapper.toResponse(
+                eventRepository.save(event)
         );
     }
 }
