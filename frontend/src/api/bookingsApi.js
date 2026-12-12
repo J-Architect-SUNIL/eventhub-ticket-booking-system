@@ -5,12 +5,17 @@ const mockRequest = (value) => new Promise((resolve) => setTimeout(() => resolve
 let nextReference = 20600;
 
 export const bookingsApi = {
+  fetchMyBookings: ({ token }) => {
+    if (API_URL) return http("/api/bookings/me", { token });
+    throw new Error("Personal booking history is available only with the backend.");
+  },
+
   createBooking: ({ token, userId, eventId, quantity }) => {
     if (API_URL) {
-      return http("/api/bookings", {
+      return http(`/api/events/${eventId}/book`, {
         token,
         method: "POST",
-        body: JSON.stringify({ eventId, quantity }),
+        body: JSON.stringify({ tickets: quantity }),
       });
     }
     const event = EVENT_DTOS.find((item) => String(item.id) === String(eventId));

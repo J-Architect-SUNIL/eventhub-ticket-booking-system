@@ -36,7 +36,7 @@ export const authApi = {
       email,
     };
     registeredAccounts.push({ email, password: details.password, user });
-    MOCK_USER_DASHBOARDS[user.id] = { bookingRecords: [], savedEventIds: [], eventsAttended: 0 };
+    MOCK_USER_DASHBOARDS[user.id] = { bookingRecords: [] };
     return mockRequest({ user, token: `mock-token-${user.id}` });
   },
 };

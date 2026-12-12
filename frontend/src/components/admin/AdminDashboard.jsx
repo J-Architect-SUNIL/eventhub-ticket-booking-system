@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, LayoutDashboard, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import { addEventSeats, createEvent, deleteEvent, getEvents, updateEvent } from "../../services/eventService.js";
+import { addEventSeats, createEvent, deleteEvent, updateEvent } from "../../services/eventService.js";
+import { useEvents } from "../../hooks/useEvents.js";
 import DashboardShell from "../layout/DashboardShell.jsx";
 import AdminEventForm from "./AdminEventForm.jsx";
 import AdminEventTable from "./AdminEventTable.jsx";
@@ -22,9 +23,6 @@ function toDateTimeInput(date) {
 }
 
 export default function AdminDashboard({ user, onSignOut }) {
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [eventForm, setEventForm] = useState(EMPTY_EVENT);
   const [editingEventId, setEditingEventId] = useState(null);
   const [seatEventId, setSeatEventId] = useState(null);
@@ -35,22 +33,19 @@ export default function AdminDashboard({ user, onSignOut }) {
   const [activeSection, setActiveSection] = useState("overview");
   const adminName = user?.name || "EventHub admin";
   const token = user?.token;
-
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setEvents(await getEvents({ token }));
-    } catch (requestError) {
-      setError(requestError.message || "Unable to load events.");
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  const {
+    events,
+    categories,
+    loading,
+    error,
+    filters,
+    reload,
+    setName,
+    setVenue,
+    setCategory,
+    setDateRange,
+    setPriceRange,
+  } = useEvents({ token });
 
   const navigation = [
     { href: "#overview", label: "Overview", icon: LayoutDashboard },
@@ -99,6 +94,14 @@ export default function AdminDashboard({ user, onSignOut }) {
     setIsEventFormOpen(false);
   }
 
+  function resetEventFilters() {
+    setName("");
+    setVenue("");
+    setCategory("");
+    setDateRange("", "");
+    setPriceRange("", "");
+  }
+
   async function saveEvent(submitEvent) {
     submitEvent.preventDefault();
     setIsSaving(true);
@@ -122,7 +125,8 @@ export default function AdminDashboard({ user, onSignOut }) {
       }
 
       cancelEditingEvent();
-      await reload();
+      if (Object.values(filters).some(Boolean)) resetEventFilters();
+      else await reload();
     } catch (saveError) {
       setFormError(saveError.message || "Unable to save the event.");
     } finally {
@@ -212,6 +216,14 @@ export default function AdminDashboard({ user, onSignOut }) {
           loading={loading}
           error={error}
           reload={reload}
+          filters={filters}
+          categories={categories}
+          onName={setName}
+          onVenue={setVenue}
+          onCategory={setCategory}
+          onDateRange={setDateRange}
+          onPriceRange={setPriceRange}
+          onClearFilters={resetEventFilters}
           isSaving={isSaving}
           isAddingSeats={(eventId) => seatEventId === eventId}
           seatCount={seatCount}

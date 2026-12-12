@@ -34,8 +34,6 @@ export const MOCK_ACCOUNTS = [
 export const MOCK_USER_DASHBOARDS = {
   "demo-user-001": {
     bookingRecords: [{ eventId: 1, reference: "EH-20481", tickets: 2 }, { eventId: 3, reference: "EH-20516", tickets: 1 }],
-    savedEventIds: [2, 4, 6],
-    eventsAttended: 4,
   },
 };
 

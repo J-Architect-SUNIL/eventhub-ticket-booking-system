@@ -1,6 +1,10 @@
-import { describe, expect, test, vi } from "vitest";
-import { eventsApi } from "../api/eventsApi.js";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { buildEventSearchPath, eventsApi } from "../api/eventsApi.js";
 import { countByCategory, filterEvents, getCategories, getEvents, toEvent } from "./eventService.js";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const NOW = new Date("2026-01-01T10:00:00Z").getTime();
 const dto = (o) => ({ id: 1, eventCode: "X1", name: "Rock Night", venue: "Hall A", category: "concert", dateTime: "2026-01-05T18:00:00Z", ticketPrice: 500, seatsAvailable: 10, ...o });
@@ -28,18 +32,70 @@ describe("getEvents", () => {
 
     expect(fetchEvents).toHaveBeenCalledWith({ token: "admin-jwt" });
   });
+
+  test("passes search filters to the authenticated events API", async () => {
+    const fetchEvents = vi.spyOn(eventsApi, "fetchEvents").mockResolvedValue([]);
+    const filters = { name: "music", venue: "Hyderabad", category: "concert", minPrice: "100", maxPrice: "500" };
+
+    await getEvents({ token: "user-jwt", filters });
+
+    expect(fetchEvents).toHaveBeenCalledWith({ token: "user-jwt", filters });
+  });
+
+  test("combines name and venue results for the landing page text search", async () => {
+    const fetchEvents = vi.spyOn(eventsApi, "fetchEvents")
+      .mockResolvedValueOnce([dto({ id: 1, name: "Music Night" })])
+      .mockResolvedValueOnce([dto({ id: 2, venue: "Music Hall" })]);
+
+    const events = await getEvents({ token: "user-jwt", filters: { text: "music", category: "concert" } });
+
+    expect(fetchEvents).toHaveBeenNthCalledWith(1, {
+      token: "user-jwt",
+      filters: { category: "concert", name: "music" },
+    });
+    expect(fetchEvents).toHaveBeenNthCalledWith(2, {
+      token: "user-jwt",
+      filters: { category: "concert", venue: "music" },
+    });
+    expect(events.map((event) => event.id)).toEqual([1, 2]);
+  });
+});
+
+describe("buildEventSearchPath", () => {
+  test("serializes supported search parameters and omits empty fields", () => {
+    expect(buildEventSearchPath({
+      name: "music",
+      venue: "Hyderabad",
+      category: "Concert",
+      minPrice: "100",
+      maxPrice: "500",
+    })).toBe("/api/events/search?name=music&venue=Hyderabad&category=Concert&minPrice=100&maxPrice=500");
+    expect(buildEventSearchPath()).toBe("/api/events/search");
+  });
+
+  test("encodes date filters as start and end instants", () => {
+    const path = buildEventSearchPath({ fromDate: "2027-01-20", toDate: "2027-01-21" });
+    expect(path).toContain("startDate=");
+    expect(path).toContain("endDate=");
+  });
+
+  test("preserves zero and negative prices for backend validation", () => {
+    expect(buildEventSearchPath({ minPrice: 0 })).toBe("/api/events/search?minPrice=0");
+    expect(buildEventSearchPath({ minPrice: -100 })).toBe("/api/events/search?minPrice=-100");
+  });
 });
 
 describe("getCategories", () => {
   test("derives unique filter categories from the loaded events", () => {
-    expect(getCategories([
+    const categories = getCategories([
       { category: "concert" },
       { category: "concert" },
       { category: "community" },
-    ])).toMatchObject([
-      { id: "concert", label: "Concerts" },
-      { id: "community", label: "Community" },
     ]);
+
+    expect(categories.filter((category) => category.id === "concert")).toHaveLength(1);
+    expect(categories.find((category) => category.id === "concert").label).toBe("Concerts");
+    expect(categories.find((category) => category.id === "community").label).toBe("Community");
   });
 });
 
@@ -57,6 +113,21 @@ describe("event mutations", () => {
         seatsAvailable: 100,
       },
     })).rejects.toThrow("Event code already exists");
+  });
+
+  describe("mock event search", () => {
+    test("returns an empty result for an unmatched name", async () => {
+      await expect(eventsApi.fetchEvents({ filters: { name: "xyzabc" } })).resolves.toEqual([]);
+    });
+
+    test("rejects invalid price ranges and negative prices", async () => {
+      await expect(eventsApi.fetchEvents({
+        filters: { minPrice: "500", maxPrice: "100" },
+      })).rejects.toThrow("Minimum price cannot exceed maximum price");
+      await expect(eventsApi.fetchEvents({
+        filters: { minPrice: "-100" },
+      })).rejects.toThrow("Minimum price cannot be negative");
+    });
   });
 });
 
