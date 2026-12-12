@@ -1,5 +1,6 @@
 package com.eventhub.backend.service;
 
+import com.eventhub.backend.dto.request.AddSeatsRequest;
 import com.eventhub.backend.dto.request.EventRequest;
 import com.eventhub.backend.dto.request.EventSearchRequest;
 import com.eventhub.backend.dto.response.EventResponse;
@@ -238,5 +239,120 @@ class EventServiceTest {
                 ArgumentMatchers.<Specification<Event>>any(),
                 any(Sort.class)
         );
+    }
+    @Test
+    void shouldAddSeatsSuccessfully() {
+
+        Long eventId = 1L;
+
+        AddSeatsRequest request = new AddSeatsRequest(50);
+
+        Event event = new Event();
+        event.setId(eventId);
+        event.setSeatsAvailable(100);
+
+        EventResponse response = new EventResponse(
+                eventId,
+                "EVT001",
+                "Music Festival",
+                "Hyderabad",
+                "Concert",
+                Instant.now().plusSeconds(86400),
+                new BigDecimal("500.00"),
+                150
+        );
+
+        when(eventRepository.findByIdForUpdate(eventId))
+                .thenReturn(Optional.of(event));
+
+        when(eventRepository.save(event))
+                .thenReturn(event);
+
+        when(eventMapper.toResponse(event))
+                .thenReturn(response);
+
+        EventResponse result =
+                eventService.addSeats(eventId, request);
+
+        assertEquals(150, event.getSeatsAvailable());
+        assertEquals(150, result.seatsAvailable());
+
+        verify(eventRepository).save(event);
+    }
+    @Test
+    void shouldRejectZeroSeats() {
+
+        AddSeatsRequest request = new AddSeatsRequest(0);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> eventService.addSeats(1L, request)
+        );
+
+        verifyNoInteractions(eventRepository);
+    }
+    @Test
+    void shouldRejectNegativeSeats() {
+
+        AddSeatsRequest request = new AddSeatsRequest(-10);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> eventService.addSeats(1L, request)
+        );
+
+        verifyNoInteractions(eventRepository);
+    }
+    @Test
+    void shouldRejectNullSeats() {
+
+        AddSeatsRequest request = new AddSeatsRequest(null);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> eventService.addSeats(1L, request)
+        );
+
+        verifyNoInteractions(eventRepository);
+    }
+    @Test
+    void shouldThrowExceptionWhenEventNotFound() {
+
+        Long eventId = 999L;
+
+        AddSeatsRequest request = new AddSeatsRequest(50);
+
+        when(eventRepository.findByIdForUpdate(eventId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> eventService.addSeats(eventId, request)
+        );
+
+        verify(eventRepository, never()).save(any(Event.class));
+    }
+    @Test
+    void shouldRejectSeatCountOverflow() {
+
+        Event event = new Event();
+        event.setSeatsAvailable(Integer.MAX_VALUE);
+
+        when(eventRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(event));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> eventService.addSeats(
+                        1L, new AddSeatsRequest(1)
+                )
+        );
+
+        assertEquals(
+                Integer.MAX_VALUE,
+                event.getSeatsAvailable()
+        );
+
+        verify(eventRepository, never()).save(any(Event.class));
     }
 }
