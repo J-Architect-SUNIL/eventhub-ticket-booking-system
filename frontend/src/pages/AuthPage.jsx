@@ -119,6 +119,7 @@ export default function AuthPage({ mode, onLogin }) {
           <p className="mt-2 text-sm leading-6 text-muted">
             {isRegister ? "Save the events you love and make your next plan." : "Your next great event is just around the corner."}
           </p>
+          {!isRegister && <p className="mt-2 text-xs text-muted">Your session stays active while you browse in this tab.</p>}
 
           {!isRegister && demoAccounts.length > 0 && (
             <div role="note" className="mt-5 rounded-xl border border-line bg-alt p-4 text-sm">

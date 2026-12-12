@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { Activity, ArrowRight, LayoutDashboard, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useDashboard } from "../../hooks/useDashboard.js";
 import { addEventSeats, createEvent, deleteEvent, updateEvent } from "../../services/eventService.js";
 import { formatPrice } from "../../utils/format.js";
-import Brand from "../common/Brand.jsx";
-import Button from "../common/Button.jsx";
-import Footer from "../layout/Footer.jsx";
+import DashboardShell from "../layout/DashboardShell.jsx";
 import AdminEventForm from "./AdminEventForm.jsx";
 import AdminEventTable from "./AdminEventTable.jsx";
 
@@ -42,6 +40,11 @@ export default function AdminDashboard({ user, onSignOut }) {
     { label: "Registered users", value: metrics.registeredUsers.toLocaleString(), note: "EventHub members" },
     { label: "Gross ticket sales", value: formatPrice(metrics.grossTicketSales), note: "Before fees and refunds" },
   ] : [];
+  const navigation = [
+    { href: "#overview", label: "Overview", icon: LayoutDashboard },
+    { href: "#add-event", label: "Add an event", icon: Plus },
+    { href: "#events", label: "Event performance", icon: Activity },
+  ];
 
   function handleEventFieldChange(change) {
     const { name, value } = change.target;
@@ -137,21 +140,8 @@ export default function AdminDashboard({ user, onSignOut }) {
   }
 
   return (
-    <div className="min-h-screen bg-alt">
-      <header className="border-b border-line bg-bg">
-        <div className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between gap-4 px-5">
-          <Brand />
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm font-semibold text-muted sm:inline">Admin workspace</span>
-            {onSignOut && <Button variant="outline" onClick={onSignOut}>Sign out</Button>}
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-soft text-sm font-bold text-softink" aria-label={`Administrator ${adminName}`}>
-              {adminName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1120px] px-5 py-9 sm:py-12">
+    <DashboardShell user={user} onSignOut={onSignOut} roleLabel="Admin" navigation={navigation}>
+      <div id="overview" className="scroll-mt-6">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-sm font-bold uppercase tracking-[0.14em] text-softink">Administrator dashboard</p>
@@ -172,7 +162,9 @@ export default function AdminDashboard({ user, onSignOut }) {
             </article>
           ))}
         </section>
+      </div>
 
+      <div id="add-event" className="scroll-mt-6">
         <AdminEventForm
           event={eventForm}
           isEditing={editingEventId !== null}
@@ -182,6 +174,8 @@ export default function AdminDashboard({ user, onSignOut }) {
           onSubmit={saveEvent}
           onCancel={cancelEditingEvent}
         />
+      </div>
+      <div id="events" className="scroll-mt-6">
         <AdminEventTable
           events={events}
           loading={loading}
@@ -201,8 +195,7 @@ export default function AdminDashboard({ user, onSignOut }) {
           onAddSeats={saveAddedSeats}
           onCancelSeats={() => setSeatEventId(null)}
         />
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </DashboardShell>
   );
 }

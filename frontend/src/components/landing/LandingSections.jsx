@@ -48,15 +48,23 @@ export function Features() {
   );
 }
 
-export function CtaBanner() {
+export function CtaBanner({ user }) {
   return (
     <Section id="join">
       <div className="rounded-2xl bg-[#102c3c] px-8 py-12 text-center text-white sm:px-12 sm:py-16">
         <h2 className="text-[clamp(26px,4vw,38px)] font-bold tracking-[-0.04em]">Ready for your next great night out?</h2>
-        <p className="mx-auto mb-6 mt-2.5 max-w-[460px] opacity-90">Create a free account and book your first event in under a minute.</p>
+        <p className="mx-auto mb-6 mt-2.5 max-w-[460px] opacity-90">
+          {user ? "Your events and bookings are ready whenever you are." : "Create a free account and book your first event in under a minute."}
+        </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button as={Link} to="/register" large variant="light">Create free account</Button>
-          <Button as={Link} to="/login" large variant="ghostLight">Log in</Button>
+          {user ? (
+            <Button as={Link} to="/dashboard" large variant="light">Go to dashboard</Button>
+          ) : (
+            <>
+              <Button as={Link} to="/register" large variant="light">Create free account</Button>
+              <Button as={Link} to="/login" large variant="ghostLight">Log in</Button>
+            </>
+          )}
         </div>
       </div>
     </Section>

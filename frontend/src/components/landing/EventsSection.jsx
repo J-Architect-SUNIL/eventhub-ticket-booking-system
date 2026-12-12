@@ -60,6 +60,7 @@ function EventCard({ event, onBook, isBooking }) {
 }
 
 export default function EventsSection({
+  id = "events",
   events, categories, loading, error, category, filters, bookingEventId,
   onCategory, onDateRange, onPriceRange, onBook, onRetry, onViewAll,
 }) {
@@ -68,7 +69,7 @@ export default function EventsSection({
     && Number(filters.minPrice) > Number(filters.maxPrice);
 
   return (
-    <Section id="events" tinted title="Events" subtitle="Discover upcoming events and revisit past shows."
+    <Section id={id} tinted title="Events" subtitle="Discover upcoming events and revisit past shows."
       action={<Button variant="outline" onClick={onViewAll}>View all <ArrowRight size={16} /></Button>}>
       <div role="group" aria-label="Filter by category" className="mb-5 flex flex-wrap gap-2.5">
         <Chip active={!category} icon={LayoutGrid} onClick={() => onCategory("")}>All</Chip>

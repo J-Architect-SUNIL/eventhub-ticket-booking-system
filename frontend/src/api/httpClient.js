@@ -1,5 +1,7 @@
-/** Thin fetch wrapper. Set VITE_API_URL (e.g. http://localhost:4000) to talk to the real backend. */
-export const API_URL = import.meta.env.VITE_API_URL;
+/** Thin fetch wrapper. Set VITE_API_URL to override the local development backend URL. */
+const useLocalDevelopmentApi = import.meta.env.DEV && import.meta.env.MODE !== "test";
+export const API_URL = import.meta.env.VITE_API_URL
+  || (useLocalDevelopmentApi ? "http://localhost:8080" : "");
 
 export async function http(path, { token, ...options } = {}) {
   const res = await fetch(`${API_URL.replace(/\/$/, "")}${path}`, {

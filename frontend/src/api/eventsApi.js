@@ -17,7 +17,14 @@ const validateEvent = (event) => {
 /** Raw data access only: no filtering, sorting or formatting here. Returns backend DTOs. */
 export const eventsApi = {
   /** GET /api/events */
-  fetchEvents: () => (API_URL ? http("/api/events") : fakeLatency(EVENT_DTOS.map((e) => ({ ...e })))),
+  fetchEvents: ({ limit } = {}) => {
+    if (API_URL) {
+      const query = limit == null ? "" : `?limit=${encodeURIComponent(limit)}`;
+      return http(`/api/events${query}`);
+    }
+    const events = EVENT_DTOS.map((event) => ({ ...event }));
+    return fakeLatency(limit == null ? events : events.slice(0, limit));
+  },
 
   createEvent: ({ token, event }) => {
     if (API_URL) return http("/api/admin/events", { token, method: "POST", body: JSON.stringify(event) });

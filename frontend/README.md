@@ -5,16 +5,16 @@ npm install
 npm run dev     # http://localhost:5173
 npm test        # unit + page tests
 ```
-Set `VITE_API_URL=http://localhost:4000` to use a backend; without it the same API modules make delayed mock requests against the fixtures in `src/api/mockData.js`. Login and dashboard records, like event records, go through the API and service layers in either mode.
+During local development, the frontend uses `http://localhost:8080` by default. Set `VITE_API_URL` to override it; in tests and production builds without that variable, the API modules use delayed mock requests against `src/api/mockData.js`. Login and dashboard records, like event records, go through the API and service layers in either mode.
 
 ## API contract
 
-When `VITE_API_URL` is set, the frontend calls:
+When using the real backend (the local development default or `VITE_API_URL`), the frontend calls:
 
-- `GET /api/events` → event DTO array
+- `GET /api/events` → event DTO array; public landing requests use `?limit=10`, while signed-in pages request all events
 - `GET /api/categories` → `{ id, name }` category array
-- `POST /api/auth/login` with `{ email, password }` → `{ user: { id, role, name, email }, token }`
-- `POST /api/auth/register` with `{ name, email, password }` → created account response
+- `POST /api/auth/login` with `{ email, password }` → `{ token, user: { id, name, email, role } }`
+- `POST /api/auth/register` with `{ name, email, password }` → `{ id, name, email, role }`
 - `GET /api/users/me/dashboard` → `{ bookings: [{ id, tickets, status, event }], savedEvents: [event], eventsAttended }`
 - `GET /api/admin/dashboard` → `{ metrics: { activeEvents, ticketBookings, registeredUsers, grossTicketSales }, events: [{ id, name, venue, category, startsAt, price, seatsAvailable, bookings, capacity, status }] }`
 - `POST /api/bookings` with `{ eventId, quantity }` → created booking
@@ -24,7 +24,7 @@ When `VITE_API_URL` is set, the frontend calls:
 - `DELETE /api/admin/events/{id}` → deletion result
 - `POST /api/admin/events/{id}/seats` with `{ quantity }` → updated event capacity
 
-An `event` in the user dashboard contains `{ id, name, venue, category, startsAt, price }`. Authenticated requests send the returned token as a Bearer token. The mock registration is held in memory for the current page session only. Demo-account credentials are exposed only by the mock API and are not displayed when using a real backend.
+An `event` in the user dashboard contains `{ id, name, venue, category, startsAt, price }`. Authenticated requests send the returned token as a Bearer token. The authenticated user and token are kept in `sessionStorage` until sign-out or the tab session ends. The mock registration is held in memory for the current page session only. Demo-account credentials are exposed only by the mock API and are not displayed when using a real backend.
 
 The event list applies date and price bounds client-side to fetched event records. Past events remain in the list and cannot be booked. Booking and cancellation update the mock inventory/dashboard in mock mode; real deployments must enforce seat counts and authorization on the backend.
 

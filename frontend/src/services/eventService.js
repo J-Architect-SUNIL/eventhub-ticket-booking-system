@@ -21,9 +21,9 @@ export function toEvent(dto, now = Date.now()) {
 }
 
 /** Returns upcoming events first, followed by past events with the most recent first. */
-export async function getEvents(now = Date.now()) {
-  const dtos = await eventsApi.fetchEvents();
-  return dtos.map((dto) => toEvent(dto, now)).sort((a, b) => {
+export async function getEvents({ limit, now = Date.now() } = {}) {
+  const dtos = await eventsApi.fetchEvents({ limit });
+  const events = dtos.map((dto) => toEvent(dto, now)).sort((a, b) => {
     const aPast = a.status === "started";
     const bPast = b.status === "started";
     if (aPast && !bPast) return 1;
@@ -31,6 +31,7 @@ export async function getEvents(now = Date.now()) {
     if (aPast) return b.startsAt - a.startsAt;
     return a.startsAt - b.startsAt;
   });
+  return limit == null ? events : events.slice(0, limit);
 }
 
 export async function getCategories() {
