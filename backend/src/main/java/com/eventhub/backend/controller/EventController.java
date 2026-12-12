@@ -1,5 +1,6 @@
 package com.eventhub.backend.controller;
 
+import com.eventhub.backend.dto.request.AddSeatsRequest;
 import com.eventhub.backend.dto.request.EventRequest;
 import com.eventhub.backend.dto.request.EventSearchRequest;
 import com.eventhub.backend.dto.response.EventResponse;
@@ -59,6 +60,16 @@ public class EventController {
     ) {
         return ResponseEntity.ok(
                 eventService.searchEvents(request)
+        );
+    }
+
+    @PostMapping("/{id}/add-seats")
+    public ResponseEntity<EventResponse> addSeats(
+            @PathVariable Long id,
+            @Valid @RequestBody AddSeatsRequest request
+    ) {
+        return ResponseEntity.ok(
+                eventService.addSeats(id, request)
         );
     }
 }
