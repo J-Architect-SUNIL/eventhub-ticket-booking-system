@@ -4,6 +4,7 @@ import com.eventhub.backend.dto.request.BookingRequest;
 import com.eventhub.backend.dto.response.BookingResponse;
 import com.eventhub.backend.entity.*;
 import com.eventhub.backend.enums.BookingStatus;
+import com.eventhub.backend.exception.ForbiddenOperationException;
 import com.eventhub.backend.exception.ResourceNotFoundException;
 import com.eventhub.backend.mapper.BookingMapper;
 import com.eventhub.backend.repository.*;
@@ -383,6 +384,179 @@ class BookingServiceTest {
         assertEquals(
                 BookingStatus.CANCELLED,
                 result.get(0).status()
+        );
+    }
+    private Booking createConfirmedBooking() {
+
+        Booking booking = new Booking();
+
+        booking.setId(1L);
+        booking.setUser(user);
+        booking.setEvent(event);
+        booking.setTickets(2);
+        booking.setTotalPrice(new BigDecimal("1000.00"));
+        booking.setBookedAt(Instant.now());
+        booking.setStatus(BookingStatus.CONFIRMED);
+
+        event.setSeatsAvailable(98);
+
+        return booking;
+    }
+    @Test
+    void shouldCancelBookingSuccessfully() {
+
+        Booking booking = createConfirmedBooking();
+
+        when(bookingRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(booking));
+
+        when(eventRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(event));
+
+        when(bookingMapper.toResponse(booking))
+                .thenAnswer(invocation -> new BookingResponse(
+                        booking.getId(),
+                        user.getId(),
+                        null,
+                        booking.getTickets(),
+                        booking.getTotalPrice(),
+                        booking.getBookedAt(),
+                        booking.getStatus()
+                ));
+
+        BookingResponse response =
+                bookingService.cancelBooking(1L, email);
+
+        assertEquals(
+                BookingStatus.CANCELLED,
+                booking.getStatus()
+        );
+
+        assertEquals(100, event.getSeatsAvailable());
+
+        assertEquals(
+                BookingStatus.CANCELLED,
+                response.status()
+        );
+
+        assertEquals(
+                new BigDecimal("1000.00"),
+                booking.getTotalPrice()
+        );
+
+        verify(bookingRepository, never())
+                .delete(any(Booking.class));
+    }
+    @Test
+    void shouldRejectCancellationByAnotherUser() {
+
+        Booking booking = createConfirmedBooking();
+
+        when(bookingRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(booking));
+
+        assertThrows(
+                ForbiddenOperationException.class,
+                () -> bookingService.cancelBooking(
+                        1L, "another@example.com"
+                )
+        );
+
+        assertEquals(
+                BookingStatus.CONFIRMED,
+                booking.getStatus()
+        );
+
+        assertEquals(98, event.getSeatsAvailable());
+
+        verifyNoInteractions(eventRepository);
+    }
+    @Test
+    void shouldRejectAlreadyCancelledBooking() {
+
+        Booking booking = createConfirmedBooking();
+
+        booking.setStatus(BookingStatus.CANCELLED);
+        event.setSeatsAvailable(100);
+
+        when(bookingRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(booking));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> bookingService.cancelBooking(1L, email)
+        );
+
+        assertEquals(100, event.getSeatsAvailable());
+
+        verifyNoInteractions(eventRepository);
+    }
+    @Test
+    void shouldRejectCancellationAfterEventStarts() {
+
+        Booking booking = createConfirmedBooking();
+
+        event.setDateTime(
+                Instant.now().minusSeconds(3600)
+        );
+
+        when(bookingRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(booking));
+
+        when(eventRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(event));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> bookingService.cancelBooking(1L, email)
+        );
+
+        assertEquals(
+                BookingStatus.CONFIRMED,
+                booking.getStatus()
+        );
+
+        assertEquals(98, event.getSeatsAvailable());
+    }
+    @Test
+    void shouldRejectCancellationOfNonExistingBooking() {
+
+        when(bookingRepository.findByIdForUpdate(999L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> bookingService.cancelBooking(999L, email)
+        );
+
+        verifyNoInteractions(eventRepository);
+    }
+    @Test
+    void shouldRejectCancellationWhenSeatCountOverflows() {
+
+        Booking booking = createConfirmedBooking();
+
+        event.setSeatsAvailable(Integer.MAX_VALUE);
+
+        when(bookingRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(booking));
+
+        when(eventRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(event));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> bookingService.cancelBooking(1L, email)
+        );
+
+        assertEquals(
+                Integer.MAX_VALUE,
+                event.getSeatsAvailable()
+        );
+
+        assertEquals(
+                BookingStatus.CONFIRMED,
+                booking.getStatus()
         );
     }
 }

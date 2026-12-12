@@ -102,4 +102,12 @@ public class BookingService {
                 .map(bookingMapper::toResponse)
                 .toList();
     }
+    public BookingResponse cancelBooking(
+            Long bookingId,
+            String email
+    ) {
+        throw new UnsupportedOperationException(
+                "Booking cancellation not implemented"
+        );
+    }
 }
