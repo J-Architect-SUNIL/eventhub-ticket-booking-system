@@ -100,4 +100,31 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("Email already registered"));
     }
+
+    @Test
+    void shouldReturn400WhenRegistrationDetailsAreInvalid()
+            throws Exception {
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name": "",
+                                "email": "invalid-email",
+                                "password": "123"
+                            }
+                            """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("Validation failed"))
+                .andExpect(jsonPath("$.errors.name")
+                        .value("Name is required"))
+                .andExpect(jsonPath("$.errors.email")
+                        .value("Invalid email address"))
+                .andExpect(jsonPath("$.errors.password")
+                        .value("Password must contain 8 to 64 characters"));
+
+        verifyNoInteractions(authService);
+    }
 }
