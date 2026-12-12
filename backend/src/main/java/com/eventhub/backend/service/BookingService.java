@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 @Service
 public class BookingService {
@@ -90,5 +91,15 @@ public class BookingService {
         return bookingMapper.toResponse(
                 bookingRepository.save(booking)
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getMyBookings(String email) {
+
+        return bookingRepository
+                .findByUserEmailIgnoreCaseOrderByBookedAtDesc(email)
+                .stream()
+                .map(bookingMapper::toResponse)
+                .toList();
     }
 }

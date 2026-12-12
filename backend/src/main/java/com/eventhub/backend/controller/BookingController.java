@@ -12,6 +12,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api")
 public class BookingController {
@@ -34,5 +36,13 @@ public class BookingController {
                         jwt.getSubject(),
                         request
                 ));
+    }
+    @GetMapping("/bookings/me")
+    public ResponseEntity<List<BookingResponse>> getMyBookings(
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return ResponseEntity.ok(
+                bookingService.getMyBookings(jwt.getSubject())
+        );
     }
 }

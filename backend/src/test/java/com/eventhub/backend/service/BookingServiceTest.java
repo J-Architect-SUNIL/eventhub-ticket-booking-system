@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -284,5 +285,104 @@ class BookingServiceTest {
 
         verify(bookingRepository)
                 .save(any(Booking.class));
+    }
+    @Test
+    void shouldReturnMyBookings() {
+
+        Booking booking = new Booking();
+        booking.setId(1L);
+        booking.setUser(user);
+        booking.setEvent(event);
+        booking.setTickets(2);
+        booking.setTotalPrice(new BigDecimal("1000.00"));
+        booking.setBookedAt(Instant.now());
+        booking.setStatus(BookingStatus.CONFIRMED);
+
+        BookingResponse response = new BookingResponse(
+                1L,
+                user.getId(),
+                null,
+                2,
+                new BigDecimal("1000.00"),
+                booking.getBookedAt(),
+                BookingStatus.CONFIRMED
+        );
+
+        when(bookingRepository
+                .findByUserEmailIgnoreCaseOrderByBookedAtDesc(email))
+                .thenReturn(List.of(booking));
+
+        when(bookingMapper.toResponse(booking))
+                .thenReturn(response);
+
+        List<BookingResponse> result =
+                bookingService.getMyBookings(email);
+
+        assertEquals(1, result.size());
+        assertEquals(1L, result.get(0).id());
+        assertEquals(2, result.get(0).tickets());
+        assertEquals(user.getId(), result.get(0).userId());
+    }
+    @Test
+    void shouldReturnEmptyListWhenUserHasNoBookings() {
+
+        when(bookingRepository
+                .findByUserEmailIgnoreCaseOrderByBookedAtDesc(email))
+                .thenReturn(List.of());
+
+        List<BookingResponse> result =
+                bookingService.getMyBookings(email);
+
+        assertTrue(result.isEmpty());
+
+        verifyNoInteractions(bookingMapper);
+    }
+    @Test
+    void shouldRetrieveOnlyAuthenticatedUserBookings() {
+
+        when(bookingRepository
+                .findByUserEmailIgnoreCaseOrderByBookedAtDesc(email))
+                .thenReturn(List.of());
+
+        bookingService.getMyBookings(email);
+
+        verify(bookingRepository)
+                .findByUserEmailIgnoreCaseOrderByBookedAtDesc(email);
+
+        verifyNoMoreInteractions(bookingRepository);
+    }
+    @Test
+    void shouldIncludeCancelledBookings() {
+
+        Booking booking = new Booking();
+        booking.setId(1L);
+        booking.setStatus(BookingStatus.CANCELLED);
+
+        BookingResponse response = new BookingResponse(
+                1L,
+                user.getId(),
+                null,
+                2,
+                new BigDecimal("1000.00"),
+                Instant.now(),
+                BookingStatus.CANCELLED
+        );
+
+        when(bookingRepository
+                .findByUserEmailIgnoreCaseOrderByBookedAtDesc(email))
+                .thenReturn(List.of(booking));
+
+        when(bookingMapper.toResponse(booking))
+                .thenReturn(response);
+
+        List<BookingResponse> result =
+                bookingService.getMyBookings(email);
+
+        assertEquals(1, result.size());
+
+        assertEquals(
+                BookingStatus.CANCELLED,
+                result.get(0).status()
+        );
     }
 }
