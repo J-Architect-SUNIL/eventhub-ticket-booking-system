@@ -1,6 +1,7 @@
 package com.eventhub.backend.service;
 
 import com.eventhub.backend.dto.request.EventRequest;
+import com.eventhub.backend.dto.request.EventSearchRequest;
 import com.eventhub.backend.dto.response.EventResponse;
 import com.eventhub.backend.entity.Event;
 import com.eventhub.backend.exception.ResourceAlreadyExistsException;
@@ -81,5 +82,12 @@ public class EventService {
         return eventRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Event not found"));
+    }
+    public List<EventResponse> searchEvents(
+            EventSearchRequest request
+    ) {
+        throw new UnsupportedOperationException(
+                "Event search not implemented"
+        );
     }
 }
