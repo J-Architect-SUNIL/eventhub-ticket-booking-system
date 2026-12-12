@@ -58,6 +58,11 @@ public class SecurityConfig {
                                 "/api/events/*/add-seats"
                         ).hasRole("ADMIN")
 
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/events/*/book"
+                        ).authenticated()
+
                         .anyRequest().authenticated()
                 )
 
