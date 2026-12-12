@@ -93,9 +93,13 @@ public class BookingService {
         );
     }
 
+    @Transactional(readOnly = true)
     public List<BookingResponse> getMyBookings(String email) {
-        throw new UnsupportedOperationException(
-                "Get my bookings not implemented"
-        );
+
+        return bookingRepository
+                .findByUserEmailIgnoreCaseOrderByBookedAtDesc(email)
+                .stream()
+                .map(bookingMapper::toResponse)
+                .toList();
     }
 }
