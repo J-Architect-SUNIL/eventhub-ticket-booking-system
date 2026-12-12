@@ -20,11 +20,9 @@ export function useEvents({ token, enabled = true } = {}) {
     setLoading(true);
     setError("");
     try {
-      const [events, categoryList] = enabled
-        ? await Promise.all([getEvents({ token }), getCategories({ token })])
-        : [[], []];
+      const events = enabled ? await getEvents({ token }) : [];
       setAll(events);
-      setCategories(categoryList);
+      setCategories(getCategories(events));
     } catch (requestError) {
       setError(requestError.message || "Unable to load events.");
     } finally {
