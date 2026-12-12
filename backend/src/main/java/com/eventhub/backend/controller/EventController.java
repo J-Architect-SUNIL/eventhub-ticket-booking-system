@@ -1,6 +1,7 @@
 package com.eventhub.backend.controller;
 
 import com.eventhub.backend.dto.request.EventRequest;
+import com.eventhub.backend.dto.request.EventSearchRequest;
 import com.eventhub.backend.dto.response.EventResponse;
 import com.eventhub.backend.service.EventService;
 
@@ -50,5 +51,14 @@ public class EventController {
         eventService.deleteEvent(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<EventResponse>> searchEvents(
+            @ModelAttribute EventSearchRequest request
+    ) {
+        return ResponseEntity.ok(
+                eventService.searchEvents(request)
+        );
     }
 }

@@ -8,6 +8,8 @@ import com.eventhub.backend.exception.ResourceAlreadyExistsException;
 import com.eventhub.backend.exception.ResourceNotFoundException;
 import com.eventhub.backend.mapper.EventMapper;
 import com.eventhub.backend.repository.EventRepository;
+import com.eventhub.backend.specification.EventSpecification;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,17 +79,63 @@ public class EventService {
         eventRepository.delete(event);
     }
 
+
+
     private Event findEvent(Long id) {
 
         return eventRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Event not found"));
     }
+
+    @Transactional(readOnly = true)
     public List<EventResponse> searchEvents(
             EventSearchRequest request
     ) {
-        throw new UnsupportedOperationException(
-                "Event search not implemented"
-        );
+        validateSearchRequest(request);
+
+        return eventRepository.findAll(
+                        EventSpecification.search(request),
+                        Sort.by(Sort.Direction.ASC, "dateTime")
+                )
+                .stream()
+                .map(eventMapper::toResponse)
+                .toList();
+    }
+    private void validateSearchRequest(EventSearchRequest request) {
+
+        if (request.startDate() != null
+                && request.endDate() != null
+                && request.startDate().isAfter(request.endDate())) {
+
+            throw new IllegalArgumentException(
+                    "Start date cannot be after end date"
+            );
+        }
+
+        if (request.minPrice() != null
+                && request.minPrice().signum() < 0) {
+
+            throw new IllegalArgumentException(
+                    "Minimum price cannot be negative"
+            );
+        }
+
+        if (request.maxPrice() != null
+                && request.maxPrice().signum() < 0) {
+
+            throw new IllegalArgumentException(
+                    "Maximum price cannot be negative"
+            );
+        }
+
+        if (request.minPrice() != null
+                && request.maxPrice() != null
+                && request.minPrice().compareTo(request.maxPrice()) > 0) {
+
+            throw new IllegalArgumentException(
+                    "Minimum price cannot exceed maximum price"
+            );
+        }
     }
 }
