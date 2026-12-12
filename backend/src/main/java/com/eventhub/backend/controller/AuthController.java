@@ -1,6 +1,8 @@
 package com.eventhub.backend.controller;
 
+import com.eventhub.backend.dto.request.LoginRequest;
 import com.eventhub.backend.dto.request.RegisterRequest;
+import com.eventhub.backend.dto.response.AuthResponse;
 import com.eventhub.backend.dto.response.UserResponse;
 import com.eventhub.backend.service.AuthService;
 import jakarta.validation.Valid;
@@ -25,5 +27,11 @@ public class AuthController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(authService.register(request));
+    }
+    @PostMapping("/login")
+    public ResponseEntity<AuthResponse> login(
+            @Valid @RequestBody LoginRequest request) {
+
+        return ResponseEntity.status(501).build();
     }
 }
