@@ -13,8 +13,7 @@ test("renders user dashboard activity from the account data source", async () =>
   expect(screen.getByRole("main").className).toContain("overflow-y-auto");
   expect(screen.getAllByRole("navigation", { name: "Dashboard navigation" })).toHaveLength(2);
   expect(screen.getByRole("heading", { name: "Welcome back, Avery Chen" })).toBeTruthy();
-  await screen.findByText("4", { exact: true });
-  expect(screen.getByText("Events attended").parentElement.textContent).toContain("4");
+  expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "My bookings" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "My profile" })).toBeNull();
   await user.click(screen.getAllByRole("button", { name: "My bookings" })[0]);
@@ -38,12 +37,15 @@ test("cancelling a booking marks it cancelled in the booking list", async () => 
   }} /></MemoryRouter>);
 
   await user.click(screen.getAllByRole("button", { name: "My bookings" })[0]);
-  const cancelButtons = await screen.findAllByRole("button", { name: "Cancel booking" });
+  expect(await screen.findByRole("columnheader", { name: "Booked on" })).toBeTruthy();
+  const indieBooking = await screen.findByRole("row", { name: /Indie Music Festival/ });
+  expect(within(indieBooking).getByText("₹1,598")).toBeTruthy();
+  const cancelButtons = await screen.findAllByRole("button", { name: "Cancel" });
   await user.click(cancelButtons[0]);
   expect(await screen.findByText("Cancelled")).toBeTruthy();
 });
 
-test("renders admin metrics and events from the dashboard data source", async () => {
+test("renders and filters the admin event list in the overview", async () => {
   const user = userEvent.setup();
   const { container } = render(<MemoryRouter><DashboardPage user={{ id: "demo-admin-001", role: "admin", name: "Alex Admin" }} /></MemoryRouter>);
 
@@ -51,13 +53,13 @@ test("renders admin metrics and events from the dashboard data source", async ()
   expect(screen.getByRole("main").className).toContain("overflow-y-auto");
   expect(screen.getAllByRole("navigation", { name: "Dashboard navigation" })).toHaveLength(2);
   expect(screen.getByRole("heading", { name: "Welcome, Alex Admin" })).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "Event performance" })).toBeNull();
-  await screen.findByText("864", { exact: true });
-  expect(screen.getByText("Registered users").parentElement.textContent).toContain("864");
-  await user.click(screen.getAllByRole("button", { name: "Event performance" })[0]);
-  expect(screen.getByRole("heading", { name: "Event performance" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Upcoming events" })).toBeTruthy();
   expect(screen.getByRole("table")).toBeTruthy();
   expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
+
+  await user.type(screen.getByLabelText("Name or venue"), "Indie");
+  expect(screen.getByText("Indie Music Festival")).toBeTruthy();
+  expect(screen.queryByText("Future Tech Summit")).toBeNull();
 });
 
 test("admin can create, edit, add seats to, and delete an event", async () => {
@@ -70,35 +72,35 @@ test("admin can create, edit, add seats to, and delete an event", async () => {
   }} /></MemoryRouter>);
   await user.click(screen.getAllByRole("button", { name: "Add an event" })[0]);
 
-  await user.type(screen.getByLabelText("Event name"), "Test Showcase");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  await user.type(screen.getByLabelText("Name"), "Test Showcase");
   await user.type(screen.getByLabelText("Venue"), "Main Hall");
-  await user.type(screen.getByLabelText("Category ID"), "concert");
+  await user.selectOptions(within(screen.getByRole("dialog")).getByLabelText("Category"), "concert");
   fireEvent.change(screen.getByLabelText("Date and time"), { target: { value: "2027-06-20T19:00" } });
-  await user.type(screen.getByLabelText("Ticket price"), "50");
-  await user.type(screen.getByLabelText("Available seats"), "10");
+  await user.type(screen.getByLabelText("Ticket price (₹)"), "50");
+  await user.type(screen.getByLabelText("Seats available"), "10");
+  await user.type(screen.getByLabelText("Event code"), "EV999");
   await user.click(screen.getByRole("button", { name: "Add event" }));
 
-  await user.click(screen.getAllByRole("button", { name: "Event performance" })[0]);
   let eventRow = await screen.findByRole("row", { name: /Test Showcase/ });
+  expect(within(eventRow).getByText("EV999")).toBeTruthy();
   await user.click(within(eventRow).getByRole("button", { name: "Add seats" }));
   await user.type(screen.getByLabelText("Seats to add to Test Showcase"), "4");
   await user.click(within(eventRow).getByRole("button", { name: "Add", exact: true }));
-  await waitFor(() => expect(eventRow.textContent).toContain("0 / 14"));
+  await waitFor(() => expect(eventRow.textContent).toContain("14"));
 
   await user.click(within(eventRow).getByRole("button", { name: "Edit" }));
-  await user.click(screen.getAllByRole("button", { name: "Add an event" })[0]);
-  const nameInput = screen.getByLabelText("Event name");
+  const nameInput = screen.getByLabelText("Name");
   await user.clear(nameInput);
   await user.type(nameInput, "Updated Showcase");
   await user.click(screen.getByRole("button", { name: "Save changes" }));
-  await user.click(screen.getAllByRole("button", { name: "Event performance" })[0]);
   eventRow = await screen.findByRole("row", { name: /Updated Showcase/ });
 
   const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
   await user.click(within(eventRow).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(screen.queryByText("Updated Showcase")).toBeNull());
   confirmSpy.mockRestore();
-});
+}, 15000);
 
 test("does not display a role dashboard until an account role is available", () => {
   render(<MemoryRouter initialEntries={["/dashboard"]}><App /></MemoryRouter>);

@@ -16,7 +16,10 @@ import { bookEvent } from "../services/eventService.js";
  * Data flow:  LandingPage → useEvents (hook) → eventService (rules) → eventsApi (data) → backend / mock
  */
 export default function LandingPage({ user }) {
-  const { events, categories, counts, loading, error, category, filters, setCategory, setText, setDateRange, setPriceRange, reload } = useEvents({ limit: user ? undefined : 10 });
+  const { events, categories, counts, loading, error, category, filters, setCategory, setText, setDateRange, setPriceRange, reload } = useEvents({
+    enabled: Boolean(user),
+    token: user?.token,
+  });
   const toast = useToast();
   const [bookingEventId, setBookingEventId] = useState(null);
 
@@ -54,7 +57,7 @@ export default function LandingPage({ user }) {
         <CategoryGrid categories={categories} counts={counts} onSelect={pickCategory} />
         <EventsSection events={events} categories={categories} loading={loading} error={error} category={category} filters={filters}
           onCategory={setCategory} onDateRange={setDateRange} onPriceRange={setPriceRange}
-          onBook={reserveTickets} bookingEventId={bookingEventId} onRetry={reload} onViewAll={viewAll} />
+          onBook={reserveTickets} bookingEventId={bookingEventId} onRetry={reload} onViewAll={viewAll} authRequired={!user} />
         <HowItWorks />
         <Features />
         <CtaBanner user={user} />

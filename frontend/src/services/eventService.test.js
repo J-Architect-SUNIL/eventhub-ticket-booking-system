@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from "vitest";
-import { categoriesApi } from "../api/categoriesApi.js";
 import { eventsApi } from "../api/eventsApi.js";
 import { countByCategory, filterEvents, getCategories, getEvents, toEvent } from "./eventService.js";
 
@@ -22,22 +21,42 @@ describe("getEvents", () => {
     expect((await getEvents({ now: NOW })).map((e) => e.id)).toEqual([3, 1, 2]);
   });
 
-  test("requests and returns only the requested number of events", async () => {
-    const events = Array.from({ length: 15 }, (_, id) => dto({
-      id,
-      dateTime: `2026-01-${String((id % 28) + 2).padStart(2, "0")}T18:00:00Z`,
-    }));
-    const fetchEvents = vi.spyOn(eventsApi, "fetchEvents").mockResolvedValue(events);
+  test("passes the authenticated token to the events API", async () => {
+    const fetchEvents = vi.spyOn(eventsApi, "fetchEvents").mockResolvedValue([]);
 
-    expect(await getEvents({ limit: 10, now: NOW })).toHaveLength(10);
-    expect(fetchEvents).toHaveBeenCalledWith({ limit: 10 });
+    await getEvents({ token: "admin-jwt" });
+
+    expect(fetchEvents).toHaveBeenCalledWith({ token: "admin-jwt" });
   });
 });
 
 describe("getCategories", () => {
-  test("maps category records from the API for the UI", async () => {
-    vi.spyOn(categoriesApi, "fetchCategories").mockResolvedValue([{ id: "community", name: "Community" }]);
-    expect(await getCategories()).toMatchObject([{ id: "community", label: "Community" }]);
+  test("derives unique filter categories from the loaded events", () => {
+    expect(getCategories([
+      { category: "concert" },
+      { category: "concert" },
+      { category: "community" },
+    ])).toMatchObject([
+      { id: "concert", label: "Concerts" },
+      { id: "community", label: "Community" },
+    ]);
+  });
+});
+
+describe("event mutations", () => {
+  test("rejects duplicate event codes in mock mode", async () => {
+    await expect(eventsApi.createEvent({
+      token: "admin-jwt",
+      event: {
+        eventCode: "EV001",
+        name: "Duplicate event",
+        venue: "Hall B",
+        category: "concert",
+        dateTime: "2027-01-20T12:30:00Z",
+        ticketPrice: 799,
+        seatsAvailable: 100,
+      },
+    })).rejects.toThrow("Event code already exists");
   });
 });
 

@@ -1,32 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AuthPage from "./pages/AuthPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
-
-const AUTH_SESSION_KEY = "eventhub-auth-session";
-
-function readAuthSession() {
-  const storedSession = sessionStorage.getItem(AUTH_SESSION_KEY);
-  if (!storedSession) return null;
-
-  try {
-    const session = JSON.parse(storedSession);
-    const role = typeof session?.role === "string" ? session.role.toLowerCase() : "";
-    if (session?.id == null || !session.token || !["user", "admin"].includes(role)) {
-      sessionStorage.removeItem(AUTH_SESSION_KEY);
-      return null;
-    }
-    return { ...session, role };
-  } catch {
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
-    return null;
-  }
-}
+import {
+  AUTH_SESSION_EXPIRED_EVENT,
+  clearAuthSession,
+  readAuthSession,
+  saveAuthSession,
+} from "./utils/authSession.js";
 
 export default function App() {
   const [user, setUser] = useState(readAuthSession);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    function handleExpiredSession() {
+      setUser(null);
+      navigate("/login", {
+        replace: true,
+        state: { authMessage: "Your session has expired. Please sign in again." },
+      });
+    }
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession);
+    return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession);
+  }, [navigate]);
 
   function signIn({ user: account, token }) {
     const role = typeof account?.role === "string" ? account.role.toLowerCase() : "";
@@ -34,12 +32,12 @@ export default function App() {
       throw new Error("The login response is missing a valid account, role, or token.");
     }
     const session = { ...account, role, token };
-    sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+    saveAuthSession(session);
     setUser(session);
   }
 
   function signOut() {
-    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    clearAuthSession();
     setUser(null);
     navigate("/login");
   }

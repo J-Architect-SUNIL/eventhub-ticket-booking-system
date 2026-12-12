@@ -52,16 +52,16 @@ test("filters events by date and price ranges", async () => {
   expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull();
 });
 
-test("public landing requests ten events while signed-in landing requests all events", async () => {
+test("public landing avoids the protected events endpoint and signed-in landing requests all events", async () => {
   const fetchEvents = vi.spyOn(eventsApi, "fetchEvents");
   const publicPage = renderLandingPage(null);
-  await eventsRegion().findByText("Indie Music Festival");
-  expect(fetchEvents).toHaveBeenLastCalledWith({ limit: 10 });
+  expect(await screen.findByText("Sign in to browse upcoming events and book tickets.")).toBeTruthy();
+  expect(fetchEvents).not.toHaveBeenCalled();
 
   publicPage.unmount();
   renderLandingPage(demoUser);
   await eventsRegion().findByText("Indie Music Festival");
-  expect(fetchEvents).toHaveBeenLastCalledWith({ limit: undefined });
+  expect(fetchEvents).toHaveBeenLastCalledWith({ token: demoUser.token });
   fetchEvents.mockRestore();
 });
 

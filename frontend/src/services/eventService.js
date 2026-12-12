@@ -1,6 +1,5 @@
 import { eventsApi } from "../api/eventsApi.js";
 import { bookingsApi } from "../api/bookingsApi.js";
-import { categoriesApi } from "../api/categoriesApi.js";
 import { categoryPresentation } from "../constants/categories.js";
 
 /** Map a backend DTO to the model the UI works with (renamed fields, real Date, derived status). */
@@ -21,8 +20,8 @@ export function toEvent(dto, now = Date.now()) {
 }
 
 /** Returns upcoming events first, followed by past events with the most recent first. */
-export async function getEvents({ limit, now = Date.now() } = {}) {
-  const dtos = await eventsApi.fetchEvents({ limit });
+export async function getEvents({ token, now = Date.now() } = {}) {
+  const dtos = await eventsApi.fetchEvents(token ? { token } : {});
   const events = dtos.map((dto) => toEvent(dto, now)).sort((a, b) => {
     const aPast = a.status === "started";
     const bPast = b.status === "started";
@@ -31,15 +30,21 @@ export async function getEvents({ limit, now = Date.now() } = {}) {
     if (aPast) return b.startsAt - a.startsAt;
     return a.startsAt - b.startsAt;
   });
-  return limit == null ? events : events.slice(0, limit);
+  return events;
 }
 
-export async function getCategories() {
-  const categories = await categoriesApi.fetchCategories();
-  return categories.map((category) => ({
-    id: category.id,
-    label: category.name,
-    ...categoryPresentation(category.id),
+const CATEGORY_LABELS = {
+  concert: "Concerts",
+  conference: "Conferences",
+  sports: "Sports",
+  theatre: "Theatre",
+};
+
+export function getCategories(events) {
+  return [...new Set(events.map((event) => event.category).filter(Boolean))].map((id) => ({
+    id,
+    label: CATEGORY_LABELS[id] || `${id.charAt(0).toUpperCase()}${id.slice(1)}`,
+    ...categoryPresentation(id),
   }));
 }
 
@@ -83,4 +88,25 @@ export const bookEvent = (request) => bookingsApi.createBooking(request);
 export const createEvent = (request) => eventsApi.createEvent(request);
 export const updateEvent = (request) => eventsApi.updateEvent(request);
 export const deleteEvent = (request) => eventsApi.deleteEvent(request);
-export const addEventSeats = (request) => eventsApi.addSeats(request);
+
+export async function addEventSeats({ token, eventId, quantity }) {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new Error("Seat quantity must be a whole number greater than zero.");
+  }
+  const events = await getEvents({ token });
+  const event = events.find((item) => String(item.id) === String(eventId));
+  if (!event) throw new Error("Event not found.");
+  return updateEvent({
+    token,
+    eventId,
+    event: {
+      eventCode: event.code,
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      dateTime: event.startsAt.toISOString(),
+      ticketPrice: event.price,
+      seatsAvailable: event.seatsAvailable + quantity,
+    },
+  });
+}

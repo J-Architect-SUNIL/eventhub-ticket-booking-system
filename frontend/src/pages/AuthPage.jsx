@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Sparkles } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../components/common/Button.jsx";
 import { authApi } from "../api/authApi.js";
 
@@ -23,7 +23,10 @@ function AuthField({ id, label, type, autoComplete, minLength }) {
 
 export default function AuthPage({ mode, onLogin }) {
   const isRegister = mode === "register";
-  const [feedback, setFeedback] = useState(null);
+  const location = useLocation();
+  const [feedback, setFeedback] = useState(() => (
+    location.state?.authMessage ? { type: "error", message: location.state.authMessage } : null
+  ));
   const [demoAccounts, setDemoAccounts] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();

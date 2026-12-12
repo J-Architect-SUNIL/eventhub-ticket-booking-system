@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getAdminDashboard, getUserDashboard } from "../services/dashboardService.js";
+import { getUserDashboard } from "../services/dashboardService.js";
 
 export function useDashboard(user) {
   const [dashboard, setDashboard] = useState(null);
@@ -12,8 +12,7 @@ export function useDashboard(user) {
     setError("");
     try {
       if (!user.id) throw new Error("Your account ID is missing. Please sign in again.");
-      const fetchDashboard = user.role === "admin" ? getAdminDashboard : getUserDashboard;
-      setDashboard(await fetchDashboard({ token: user.token, userId: user.id }));
+      setDashboard(await getUserDashboard({ token: user.token, userId: user.id }));
     } catch (requestError) {
       setError(requestError.message || "Unable to load dashboard data.");
     } finally {
