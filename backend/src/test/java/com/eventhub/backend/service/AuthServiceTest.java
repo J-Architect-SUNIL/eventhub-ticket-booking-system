@@ -4,6 +4,7 @@ import com.eventhub.backend.dto.request.RegisterRequest;
 import com.eventhub.backend.dto.response.UserResponse;
 import com.eventhub.backend.entity.User;
 import com.eventhub.backend.enums.Role;
+import com.eventhub.backend.exception.UserAlreadyExistsException;
 import com.eventhub.backend.repository.UserRepository;
 
 import org.junit.jupiter.api.Test;
@@ -73,5 +74,31 @@ class AuthServiceTest {
                 "encodedPassword".equals(user.getPassword())
                         && user.getRole() == Role.USER
         ));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenEmailAlreadyExists() {
+
+        // Arrange
+        RegisterRequest request = new RegisterRequest(
+                "Sunil",
+                "sunil@example.com",
+                "Password@123"
+        );
+
+        when(userRepository.existsByEmailIgnoreCase(request.email()))
+                .thenReturn(true);
+
+        // Act
+        UserAlreadyExistsException exception = assertThrows(
+                UserAlreadyExistsException.class,
+                () -> authService.register(request)
+        );
+
+        // Assert
+        assertEquals("Email already registered", exception.getMessage());
+
+        verify(userRepository, never()).save(any(User.class));
+        verifyNoInteractions(passwordEncoder);
     }
 }
