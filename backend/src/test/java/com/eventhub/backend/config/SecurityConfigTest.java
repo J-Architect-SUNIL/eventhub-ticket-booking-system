@@ -16,7 +16,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(SecurityConfigTest.TestController.class)
-@Import(SecurityConfig.class)
+@Import({
+        SecurityConfig.class,
+        SecurityConfigTest.TestController.class
+})
 class SecurityConfigTest {
 
     @Autowired

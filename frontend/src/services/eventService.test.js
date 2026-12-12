@@ -19,7 +19,18 @@ describe("getEvents", () => {
     vi.spyOn(eventsApi, "fetchEvents").mockResolvedValue([
       dto({ id: 1, dateTime: "2026-01-09T18:00:00Z" }), dto({ id: 2, dateTime: "2025-12-30T18:00:00Z" }), dto({ id: 3, dateTime: "2026-01-02T18:00:00Z" }),
     ]);
-    expect((await getEvents(NOW)).map((e) => e.id)).toEqual([3, 1, 2]);
+    expect((await getEvents({ now: NOW })).map((e) => e.id)).toEqual([3, 1, 2]);
+  });
+
+  test("requests and returns only the requested number of events", async () => {
+    const events = Array.from({ length: 15 }, (_, id) => dto({
+      id,
+      dateTime: `2026-01-${String((id % 28) + 2).padStart(2, "0")}T18:00:00Z`,
+    }));
+    const fetchEvents = vi.spyOn(eventsApi, "fetchEvents").mockResolvedValue(events);
+
+    expect(await getEvents({ limit: 10, now: NOW })).toHaveLength(10);
+    expect(fetchEvents).toHaveBeenCalledWith({ limit: 10 });
   });
 });
 

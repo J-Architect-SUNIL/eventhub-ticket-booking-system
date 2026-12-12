@@ -2,9 +2,9 @@ import { Bookmark, CalendarDays, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatDate, formatPrice } from "../../utils/format.js";
 
-export default function SavedEvents({ events, loading, hasLoadError }) {
+export default function SavedEvents({ id = "saved", events, loading, hasLoadError }) {
   return (
-    <section id="saved" aria-labelledby="saved-title" className="mt-9 scroll-mt-24">
+    <section id={id} aria-labelledby="saved-title" className="scroll-mt-6">
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
           <h2 id="saved-title" className="text-xl font-bold">Saved events</h2>

@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { eventsApi } from "../api/eventsApi.js";
 import LandingPage from "./LandingPage.jsx";
 
 const eventsRegion = () => within(screen.getByRole("region", { name: /^events$/i }));
@@ -49,4 +50,27 @@ test("filters events by date and price ranges", async () => {
   await u.type(screen.getByLabelText("Minimum price"), "1000");
   expect(eventsRegion().getByText("Future Tech Summit")).toBeTruthy();
   expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull();
+});
+
+test("public landing requests ten events while signed-in landing requests all events", async () => {
+  const fetchEvents = vi.spyOn(eventsApi, "fetchEvents");
+  const publicPage = renderLandingPage(null);
+  await eventsRegion().findByText("Indie Music Festival");
+  expect(fetchEvents).toHaveBeenLastCalledWith({ limit: 10 });
+
+  publicPage.unmount();
+  renderLandingPage(demoUser);
+  await eventsRegion().findByText("Indie Music Festival");
+  expect(fetchEvents).toHaveBeenLastCalledWith({ limit: undefined });
+  fetchEvents.mockRestore();
+});
+
+test("shows dashboard actions instead of login and signup for a signed-in user", async () => {
+  renderLandingPage();
+
+  expect(screen.getAllByRole("link", { name: "Dashboard" }).length).toBeGreaterThan(0);
+  expect(screen.getByRole("link", { name: "Go to dashboard" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Get started" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Create free account" })).toBeNull();
 });
