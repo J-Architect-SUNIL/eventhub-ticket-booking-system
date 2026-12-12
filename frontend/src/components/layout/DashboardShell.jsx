@@ -13,8 +13,8 @@ function NavigationLinks({ items, activeSection, onNavigate }) {
         type="button"
         aria-pressed={active}
         onClick={() => onNavigate(section)}
-        className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
-          active ? "bg-soft text-softink" : "text-muted hover:bg-soft hover:text-softink"
+        className={`flex shrink-0 items-center gap-3 rounded-2xl px-3.5 py-3.5 text-left text-sm font-semibold transition ${
+          active ? "bg-[#e2f5f9] text-[#0786a5]" : "text-muted hover:bg-soft hover:text-softink"
         }`}
       >
         <Icon size={18} />
@@ -24,26 +24,41 @@ function NavigationLinks({ items, activeSection, onNavigate }) {
   });
 }
 
-export default function DashboardShell({ user, onSignOut, roleLabel, navigation, children }) {
+export default function DashboardShell({
+  user,
+  onSignOut,
+  roleLabel,
+  navigation,
+  activeSection: controlledActiveSection,
+  onActiveSectionChange,
+  overlay,
+  children,
+}) {
   const name = user?.name || "Account";
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-  const [activeSection, setActiveSection] = useState(() => navigation[0]?.href.slice(1) || "");
+  const [localActiveSection, setLocalActiveSection] = useState(() => navigation[0]?.href.slice(1) || "");
+  const isControlled = controlledActiveSection !== undefined;
+  const activeSection = isControlled ? controlledActiveSection : localActiveSection;
+  const navigate = (section) => {
+    if (!isControlled) setLocalActiveSection(section);
+    onActiveSectionChange?.(section);
+  };
   const activeView = Children.toArray(children).find((child) =>
     isValidElement(child) && child.props.id === activeSection
   );
 
   return (
     <div className="flex h-[100dvh] max-h-[100dvh] overflow-hidden bg-alt">
-      <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-line bg-bg lg:flex">
-        <div className="border-b border-line px-6 py-5">
+      <aside className="hidden h-full w-72 shrink-0 flex-col border-r border-line bg-bg lg:flex">
+        <div className="border-b border-line px-5 py-6">
           <Link to="/" aria-label="EventHub home" className="flex items-center gap-2.5 text-xl font-extrabold">
-            <span className="grid h-[34px] w-[34px] place-items-center rounded-[9px] bg-brand text-white"><CalendarDays size={18} /></span>
+            <span className="grid h-12 w-12 place-items-center rounded-xl bg-brand text-white"><CalendarDays size={22} /></span>
             EventHub
           </Link>
-          <p className="mt-1 pl-[44px] text-xs font-semibold uppercase tracking-[0.12em] text-muted">{roleLabel}</p>
+          <p className="mt-1 pl-[60px] text-xs font-semibold uppercase tracking-[0.12em] text-muted">{roleLabel}</p>
         </div>
-        <nav aria-label="Dashboard navigation" className="flex-1 space-y-1 overflow-y-auto px-4 py-5">
-          <NavigationLinks items={navigation} activeSection={activeSection} onNavigate={setActiveSection} />
+        <nav aria-label="Dashboard navigation" className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
+          <NavigationLinks items={navigation} activeSection={activeSection} onNavigate={navigate} />
         </nav>
         {onSignOut && (
           <div className="border-t border-line p-4">
@@ -55,7 +70,7 @@ export default function DashboardShell({ user, onSignOut, roleLabel, navigation,
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-bg px-4 sm:px-6 lg:px-8">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-bg px-4 sm:px-6 lg:h-[92px] lg:px-8">
           <div className="flex items-center gap-3 lg:hidden">
             <Link to="/" aria-label="EventHub home" className="flex items-center gap-2 text-lg font-extrabold">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-white"><CalendarDays size={17} /></span>
@@ -74,13 +89,14 @@ export default function DashboardShell({ user, onSignOut, roleLabel, navigation,
         </header>
 
         <nav aria-label="Dashboard navigation" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-bg px-3 py-2 lg:hidden">
-          <NavigationLinks items={navigation} activeSection={activeSection} onNavigate={setActiveSection} />
+          <NavigationLinks items={navigation} activeSection={activeSection} onNavigate={navigate} />
         </nav>
 
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-[1400px]">{activeView}</div>
         </main>
       </div>
+      {overlay}
     </div>
   );
 }

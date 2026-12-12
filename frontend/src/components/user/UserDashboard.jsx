@@ -12,7 +12,7 @@ import SavedEvents from "./SavedEvents.jsx";
 
 export default function UserDashboard({ user, onSignOut }) {
   const { dashboard, loading, error, reload } = useDashboard(user);
-  const { events, categories, loading: eventsLoading, error: eventsError, category, filters, setCategory, setDateRange, setPriceRange, reload: reloadEvents } = useEvents();
+  const { events, categories, loading: eventsLoading, error: eventsError, category, filters, setCategory, setDateRange, setPriceRange, reload: reloadEvents } = useEvents({ token: user.token });
   const toast = useToast();
   const [bookingEventId, setBookingEventId] = useState(null);
   const bookings = dashboard?.bookings || [];

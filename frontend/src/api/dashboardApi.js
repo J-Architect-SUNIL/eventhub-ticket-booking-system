@@ -13,6 +13,7 @@ const eventDetails = (eventId) => {
   if (!event) throw new Error(`Mock event ${eventId} was not found.`);
   return {
     id: event.id,
+    eventCode: event.eventCode,
     name: event.name,
     venue: event.venue,
     category: event.category,
@@ -37,28 +38,6 @@ export const dashboardApi = {
       })),
       savedEvents: dashboard.savedEventIds.map(eventDetails),
       eventsAttended: dashboard.eventsAttended,
-    });
-  },
-
-  fetchAdminDashboard: ({ token }) => {
-    if (API_URL) return http("/api/admin/dashboard", { token });
-
-    return mockRequest({
-      metrics: {
-        activeEvents: EVENT_DTOS.filter((event) => new Date(event.dateTime).getTime() > Date.now()).length,
-        ticketBookings: MOCK_ADMIN_METRICS.ticketBookings,
-        registeredUsers: MOCK_ADMIN_METRICS.registeredUsers,
-        grossTicketSales: MOCK_ADMIN_METRICS.grossTicketSales,
-      },
-      events: EVENT_DTOS.map((event) => {
-        const stats = MOCK_ADMIN_EVENT_STATS.find((item) => item.eventId === event.id);
-        return {
-        ...eventDetails(event.id),
-        bookings: stats?.bookings ?? 0,
-        capacity: stats?.capacity ?? event.seatsAvailable,
-        status: stats?.status ?? "Published",
-        };
-      }),
     });
   },
 

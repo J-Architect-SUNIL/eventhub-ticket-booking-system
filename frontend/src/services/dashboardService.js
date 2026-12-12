@@ -11,14 +11,6 @@ export async function getUserDashboard(credentials) {
   };
 }
 
-export async function getAdminDashboard(credentials) {
-  const dashboard = await dashboardApi.fetchAdminDashboard(credentials);
-  return {
-    ...dashboard,
-    events: dashboard.events.map(withDate),
-  };
-}
-
 export function cancelBooking(credentials) {
   return dashboardApi.cancelBooking(credentials);
 }
