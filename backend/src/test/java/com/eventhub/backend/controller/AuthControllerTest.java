@@ -127,4 +127,22 @@ class AuthControllerTest {
 
         verifyNoInteractions(authService);
     }
+    @Test
+    void shouldRejectPasswordExceeding72Bytes() throws Exception {
+
+        String password = "あ".repeat(30);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name": "Sunil",
+                                "email": "sunil@example.com",
+                                "password": "%s"
+                            }
+                            """.formatted(password)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authService);
+    }
 }
