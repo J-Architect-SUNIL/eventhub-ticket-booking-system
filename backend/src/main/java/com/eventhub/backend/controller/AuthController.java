@@ -4,6 +4,7 @@ import com.eventhub.backend.dto.request.RegisterRequest;
 import com.eventhub.backend.dto.response.UserResponse;
 import com.eventhub.backend.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,8 @@ public class AuthController {
     public ResponseEntity<UserResponse> register(
             @Valid @RequestBody RegisterRequest request) {
 
-        return ResponseEntity.status(501).build();
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(authService.register(request));
     }
 }
