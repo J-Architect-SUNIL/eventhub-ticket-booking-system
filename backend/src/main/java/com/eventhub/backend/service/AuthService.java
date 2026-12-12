@@ -11,6 +11,8 @@ import com.eventhub.backend.mapper.UserMapper;
 import com.eventhub.backend.repository.UserRepository;
 import com.eventhub.backend.security.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,9 +26,7 @@ public class AuthService {
     private final UserMapper userMapper;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
-    public AuthResponse login(LoginRequest request) {
-        throw new UnsupportedOperationException("Not implemented");
-    }
+
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
@@ -54,5 +54,27 @@ public class AuthService {
         user.setRole(Role.USER);
 
         return userMapper.toResponse(userRepository.save(user));
+    }
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request) {
+
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.email(),
+                        request.password()
+                )
+        );
+
+        User user = userRepository
+                .findByEmailIgnoreCase(request.email())
+                .orElseThrow(() ->
+                        new BadCredentialsException("Invalid credentials"));
+
+        String token = jwtService.generateToken(user);
+
+        return new AuthResponse(
+                token,
+                userMapper.toResponse(user)
+        );
     }
 }
