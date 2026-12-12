@@ -13,8 +13,7 @@ test("renders user dashboard activity from the account data source", async () =>
   expect(screen.getByRole("main").className).toContain("overflow-y-auto");
   expect(screen.getAllByRole("navigation", { name: "Dashboard navigation" })).toHaveLength(2);
   expect(screen.getByRole("heading", { name: "Welcome back, Avery Chen" })).toBeTruthy();
-  await screen.findByText("4", { exact: true });
-  expect(screen.getByText("Events attended").parentElement.textContent).toContain("4");
+  expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "My bookings" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "My profile" })).toBeNull();
   await user.click(screen.getAllByRole("button", { name: "My bookings" })[0]);
@@ -38,7 +37,10 @@ test("cancelling a booking marks it cancelled in the booking list", async () => 
   }} /></MemoryRouter>);
 
   await user.click(screen.getAllByRole("button", { name: "My bookings" })[0]);
-  const cancelButtons = await screen.findAllByRole("button", { name: "Cancel booking" });
+  expect(await screen.findByRole("columnheader", { name: "Booked on" })).toBeTruthy();
+  const indieBooking = await screen.findByRole("row", { name: /Indie Music Festival/ });
+  expect(within(indieBooking).getByText("₹1,598")).toBeTruthy();
+  const cancelButtons = await screen.findAllByRole("button", { name: "Cancel" });
   await user.click(cancelButtons[0]);
   expect(await screen.findByText("Cancelled")).toBeTruthy();
 });

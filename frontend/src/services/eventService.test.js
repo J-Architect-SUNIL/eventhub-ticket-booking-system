@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from "vitest";
-import { categoriesApi } from "../api/categoriesApi.js";
 import { eventsApi } from "../api/eventsApi.js";
 import { countByCategory, filterEvents, getCategories, getEvents, toEvent } from "./eventService.js";
 
@@ -32,10 +31,15 @@ describe("getEvents", () => {
 });
 
 describe("getCategories", () => {
-  test("maps category records from the API for the UI", async () => {
-    const fetchCategories = vi.spyOn(categoriesApi, "fetchCategories").mockResolvedValue([{ id: "community", name: "Community" }]);
-    expect(await getCategories({ token: "user-jwt" })).toMatchObject([{ id: "community", label: "Community" }]);
-    expect(fetchCategories).toHaveBeenCalledWith({ token: "user-jwt" });
+  test("derives unique filter categories from the loaded events", () => {
+    expect(getCategories([
+      { category: "concert" },
+      { category: "concert" },
+      { category: "community" },
+    ])).toMatchObject([
+      { id: "concert", label: "Concerts" },
+      { id: "community", label: "Community" },
+    ]);
   });
 });
 

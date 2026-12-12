@@ -22,7 +22,7 @@ The events endpoint is restricted to authenticated USER and ADMIN accounts. Gues
 
 The event list applies date and price bounds client-side to fetched event records. Past events remain in the list and cannot be booked. Booking and cancellation update the mock inventory/dashboard in mock mode; real deployments must enforce seat counts and authorization on the backend.
 
-The repository does not include a backend server. The current backend integration covers the auth and event routes listed above. User dashboard, category, and booking flows still require matching backend endpoints before they can use real API data. Configure `VITE_API_URL` for your backend to switch supported routes from mock responses to real records. Static category icon/tint mappings and marketing copy remain frontend presentation configuration, not business records.
+The repository does not include a backend server. The current backend integration covers the auth and event routes listed above. Event filter categories are derived from the event response; user dashboard and booking flows still require matching backend endpoints before they can use real API data. Configure `VITE_API_URL` for your backend to switch supported routes from mock responses to real records. Static category icon/tint mappings and marketing copy remain frontend presentation configuration, not business records.
 
 ## Data flow
 

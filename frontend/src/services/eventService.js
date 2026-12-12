@@ -1,6 +1,5 @@
 import { eventsApi } from "../api/eventsApi.js";
 import { bookingsApi } from "../api/bookingsApi.js";
-import { categoriesApi } from "../api/categoriesApi.js";
 import { categoryPresentation } from "../constants/categories.js";
 
 /** Map a backend DTO to the model the UI works with (renamed fields, real Date, derived status). */
@@ -34,12 +33,18 @@ export async function getEvents({ token, now = Date.now() } = {}) {
   return events;
 }
 
-export async function getCategories({ token } = {}) {
-  const categories = await categoriesApi.fetchCategories(token ? { token } : {});
-  return categories.map((category) => ({
-    id: category.id,
-    label: category.name,
-    ...categoryPresentation(category.id),
+const CATEGORY_LABELS = {
+  concert: "Concerts",
+  conference: "Conferences",
+  sports: "Sports",
+  theatre: "Theatre",
+};
+
+export function getCategories(events) {
+  return [...new Set(events.map((event) => event.category).filter(Boolean))].map((id) => ({
+    id,
+    label: CATEGORY_LABELS[id] || `${id.charAt(0).toUpperCase()}${id.slice(1)}`,
+    ...categoryPresentation(id),
   }));
 }
 
