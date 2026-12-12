@@ -1,8 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import App from "../App.jsx";
+import { authApi } from "../api/authApi.js";
+
+beforeEach(() => sessionStorage.clear());
+afterEach(() => vi.restoreAllMocks());
 
 test("landing page auth links navigate between login and register", async () => {
   const user = userEvent.setup();
@@ -43,11 +47,14 @@ test("mock user credentials open the user dashboard and sign out returns to logi
   await user.click(screen.getByRole("button", { name: "Log in" }));
 
   expect(await screen.findByRole("heading", { name: "Welcome back, Maya Chen" })).toBeTruthy();
+  await user.click(screen.getAllByRole("button", { name: "My bookings" })[0]);
   expect(screen.getByRole("heading", { name: "My bookings" })).toBeTruthy();
+  await user.click(screen.getAllByRole("button", { name: "Explore events" })[0]);
   expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
 
-  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  await user.click(screen.getAllByRole("button", { name: "Sign out" })[0]);
   expect(screen.getByRole("heading", { name: "Log in to EventHub" })).toBeTruthy();
+  expect(sessionStorage.getItem("eventhub-auth-session")).toBeNull();
 });
 
 test("mock admin credentials open the admin dashboard", async () => {
@@ -59,6 +66,27 @@ test("mock admin credentials open the admin dashboard", async () => {
   await user.click(screen.getByRole("button", { name: "Log in" }));
 
   expect(await screen.findByRole("heading", { name: "Welcome, Alex Admin" })).toBeTruthy();
+  await user.click(screen.getAllByRole("button", { name: "Event performance" })[0]);
   expect(screen.getByRole("heading", { name: "Event performance" })).toBeTruthy();
   expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
+});
+
+test("backend login role is normalized and the session survives returning to login", async () => {
+  const user = userEvent.setup();
+  vi.spyOn(authApi, "login").mockResolvedValue({
+    token: "generated-jwt-token",
+    user: { id: 1, name: "Sunil", email: "sunil@example.com", role: "USER" },
+  });
+  const firstRender = render(<MemoryRouter initialEntries={["/login"]}><App /></MemoryRouter>);
+
+  await user.type(screen.getByLabelText("Email address"), "sunil@example.com");
+  await user.type(screen.getByLabelText("Password"), "Password@123");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+
+  expect(await screen.findByRole("heading", { name: "Welcome back, Sunil" })).toBeTruthy();
+  expect(JSON.parse(sessionStorage.getItem("eventhub-auth-session")).role).toBe("user");
+
+  firstRender.unmount();
+  render(<MemoryRouter initialEntries={["/login"]}><App /></MemoryRouter>);
+  expect(await screen.findByRole("heading", { name: "Welcome back, Sunil" })).toBeTruthy();
 });

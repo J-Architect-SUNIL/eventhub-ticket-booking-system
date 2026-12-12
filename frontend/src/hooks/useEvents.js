@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { countByCategory, filterEvents, getCategories, getEvents } from "../services/eventService.js";
 
-/** Loads upcoming events and owns the filter state. UI components only read from / call this hook. */
-export function useEvents() {
+/** Loads events and owns the filter state. UI components only read from / call this hook. */
+export function useEvents({ limit } = {}) {
   const [all, setAll] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +20,7 @@ export function useEvents() {
     setLoading(true);
     setError("");
     try {
-      const [events, categoryList] = await Promise.all([getEvents(), getCategories()]);
+      const [events, categoryList] = await Promise.all([getEvents({ limit }), getCategories()]);
       setAll(events);
       setCategories(categoryList);
     } catch (requestError) {
@@ -28,7 +28,7 @@ export function useEvents() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [limit]);
   useEffect(() => { load(); }, [load]);
 
   const events = useMemo(() => filterEvents(all, filters), [all, filters]);

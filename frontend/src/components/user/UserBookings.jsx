@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { cancelBooking } from "../../services/dashboardService.js";
 import { formatDate } from "../../utils/format.js";
 
-export default function UserBookings({ bookings, user, loading, hasLoadError, onReload }) {
+export default function UserBookings({ id = "tickets", bookings, user, loading, hasLoadError, onReload }) {
   const [cancelingId, setCancelingId] = useState("");
   const [error, setError] = useState("");
 
@@ -23,7 +23,7 @@ export default function UserBookings({ bookings, user, loading, hasLoadError, on
   }
 
   return (
-    <section id="tickets" aria-labelledby="bookings-title" className="mt-9 scroll-mt-24">
+    <section id={id} aria-labelledby="bookings-title" className="scroll-mt-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <h2 id="bookings-title" className="text-xl font-bold">My bookings</h2>
