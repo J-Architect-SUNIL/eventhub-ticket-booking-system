@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 @Service
 public class BookingService {
@@ -89,6 +90,12 @@ public class BookingService {
 
         return bookingMapper.toResponse(
                 bookingRepository.save(booking)
+        );
+    }
+
+    public List<BookingResponse> getMyBookings(String email) {
+        throw new UnsupportedOperationException(
+                "Get my bookings not implemented"
         );
     }
 }
