@@ -1,6 +1,7 @@
 package com.eventhub.backend.service;
 
 import com.eventhub.backend.dto.request.EventRequest;
+import com.eventhub.backend.dto.request.EventSearchRequest;
 import com.eventhub.backend.dto.response.EventResponse;
 import com.eventhub.backend.entity.Event;
 import com.eventhub.backend.exception.*;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -149,6 +152,91 @@ class EventServiceTest {
         assertThrows(
                 ResourceNotFoundException.class,
                 () -> eventService.deleteEvent(99L)
+        );
+    }
+    @Test
+    void shouldSearchEventsSuccessfully() {
+
+        EventSearchRequest request = new EventSearchRequest(
+                "Music",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
+        Event event = new Event();
+
+        EventResponse response = new EventResponse(
+                1L,
+                "EVT001",
+                "Music Festival",
+                "Hyderabad",
+                "Concert",
+                Instant.now().plusSeconds(86400),
+                new BigDecimal("500.00"),
+                100
+        );
+
+        when(eventRepository.findAll(
+                ArgumentMatchers.<Specification<Event>>any(),
+                any(Sort.class)
+        )).thenReturn(List.of(event));
+
+        when(eventMapper.toResponse(event))
+                .thenReturn(response);
+
+        List<EventResponse> result =
+                eventService.searchEvents(request);
+
+        assertEquals(1, result.size());
+        assertEquals("Music Festival", result.get(0).name());
+    }
+    @Test
+    void shouldReturnEmptyListWhenNoEventsMatch() {
+
+        EventSearchRequest request = new EventSearchRequest(
+                "Unknown Event",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
+        when(eventRepository.findAll(
+                ArgumentMatchers.<Specification<Event>>any(),
+                any(Sort.class)
+        )).thenReturn(List.of());
+
+        List<EventResponse> result =
+                eventService.searchEvents(request);
+
+        assertTrue(result.isEmpty());
+    }
+    @Test
+    void shouldAllowSearchWithoutFilters() {
+
+        EventSearchRequest request = new EventSearchRequest(
+                null, null, null, null,
+                null, null, null
+        );
+
+        when(eventRepository.findAll(
+                ArgumentMatchers.<Specification<Event>>any(),
+                any(Sort.class)
+        )).thenReturn(List.of());
+
+        assertDoesNotThrow(
+                () -> eventService.searchEvents(request)
+        );
+
+        verify(eventRepository).findAll(
+                ArgumentMatchers.<Specification<Event>>any(),
+                any(Sort.class)
         );
     }
 }
