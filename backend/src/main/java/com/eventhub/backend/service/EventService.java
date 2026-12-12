@@ -1,5 +1,6 @@
 package com.eventhub.backend.service;
 
+import com.eventhub.backend.dto.request.AddSeatsRequest;
 import com.eventhub.backend.dto.request.EventRequest;
 import com.eventhub.backend.dto.request.EventSearchRequest;
 import com.eventhub.backend.dto.response.EventResponse;
@@ -137,5 +138,14 @@ public class EventService {
                     "Minimum price cannot exceed maximum price"
             );
         }
+    }
+
+    public EventResponse addSeats(
+            Long id,
+            AddSeatsRequest request
+    ) {
+        throw new UnsupportedOperationException(
+                "Add seats not implemented"
+        );
     }
 }
