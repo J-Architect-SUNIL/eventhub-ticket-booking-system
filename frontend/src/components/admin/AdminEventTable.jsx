@@ -1,22 +1,8 @@
-import { useMemo, useState } from "react";
 import { MapPin } from "lucide-react";
 import { formatDate, formatPrice } from "../../utils/format.js";
 import Button from "../common/Button.jsx";
 
-const EMPTY_FILTERS = {
-  search: "",
-  category: "",
-  fromDate: "",
-  toDate: "",
-  minPrice: "",
-  maxPrice: "",
-};
-
 const inputClassName = "h-11 w-full rounded-xl border border-[#e1ebf0] bg-[#f1f7fa] px-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/15";
-const dateKey = (date) => {
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return localDate.toISOString().slice(0, 10);
-};
 
 function EventRow({
   event,
@@ -118,6 +104,14 @@ export default function AdminEventTable({
   loading,
   error,
   reload,
+  filters,
+  categories,
+  onName,
+  onVenue,
+  onCategory,
+  onDateRange,
+  onPriceRange,
+  onClearFilters,
   isSaving,
   isAddingSeats,
   seatCount,
@@ -129,33 +123,6 @@ export default function AdminEventTable({
   onAddSeats,
   onCancelSeats,
 }) {
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const categories = useMemo(
-    () => [...new Set(events.map((event) => event.category).filter(Boolean))].sort(),
-    [events],
-  );
-  const filteredEvents = useMemo(() => {
-    const search = filters.search.trim().toLowerCase();
-    const minimumPrice = filters.minPrice === "" ? null : Number(filters.minPrice);
-    const maximumPrice = filters.maxPrice === "" ? null : Number(filters.maxPrice);
-
-    return events.filter((event) => {
-      if (search && !`${event.code} ${event.name} ${event.venue}`.toLowerCase().includes(search)) return false;
-      if (filters.category && event.category !== filters.category) return false;
-
-      const eventDate = dateKey(event.startsAt);
-      if (filters.fromDate && eventDate < filters.fromDate) return false;
-      if (filters.toDate && eventDate > filters.toDate) return false;
-      if (minimumPrice !== null && event.price < minimumPrice) return false;
-      if (maximumPrice !== null && event.price > maximumPrice) return false;
-      return true;
-    });
-  }, [events, filters]);
-
-  const setFilter = (name) => (change) => {
-    setFilters((current) => ({ ...current, [name]: change.target.value }));
-  };
-
   return (
     <section aria-labelledby="admin-events-title" className="rounded-2xl border border-[#e2edf2] bg-white p-5 shadow-[0_8px_24px_rgba(16,44,60,0.03)] sm:p-7">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -164,7 +131,7 @@ export default function AdminEventTable({
             Upcoming events
           </h2>
           <p className="mt-1 text-sm text-muted">
-            {loading ? "Loading events…" : `${filteredEvents.length} events shown`}
+            {loading ? "Loading events…" : `${events.length} ${events.length === 1 ? "event" : "events"} shown`}
           </p>
         </div>
         <Button type="button" onClick={onCreateEvent} className="rounded-xl px-5 py-3">
@@ -182,42 +149,50 @@ export default function AdminEventTable({
         </p>
       )}
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-8">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-9">
         <label className="text-xs font-semibold text-muted lg:col-span-2">
-          Name or venue
+          Name
           <input
-            value={filters.search}
-            onChange={setFilter("search")}
-            placeholder="Search events"
+            value={filters.name}
+            onChange={(change) => onName(change.target.value)}
+            placeholder="Search by name"
+            className={`${inputClassName} mt-1.5`}
+          />
+        </label>
+        <label className="text-xs font-semibold text-muted lg:col-span-2">
+          Venue
+          <input
+            value={filters.venue}
+            onChange={(change) => onVenue(change.target.value)}
+            placeholder="Search by venue"
             className={`${inputClassName} mt-1.5`}
           />
         </label>
         <label className="text-xs font-semibold text-muted">
           Category
-          <select value={filters.category} onChange={setFilter("category")} className={`${inputClassName} mt-1.5`}>
+          <select value={filters.category} onChange={(change) => onCategory(change.target.value)} className={`${inputClassName} mt-1.5`}>
             <option value="">All</option>
             {categories.map((category) => (
-              <option key={category} value={category}>
-                {category.charAt(0).toUpperCase() + category.slice(1)}
+              <option key={category.id} value={category.id}>
+                {category.label}
               </option>
             ))}
           </select>
         </label>
         <label className="text-xs font-semibold text-muted">
           From date
-          <input type="date" value={filters.fromDate} onChange={setFilter("fromDate")} className={`${inputClassName} mt-1.5`} />
+          <input type="date" value={filters.fromDate} onChange={(change) => onDateRange(change.target.value, filters.toDate)} className={`${inputClassName} mt-1.5`} />
         </label>
         <label className="text-xs font-semibold text-muted">
           To date
-          <input type="date" value={filters.toDate} onChange={setFilter("toDate")} className={`${inputClassName} mt-1.5`} />
+          <input type="date" value={filters.toDate} onChange={(change) => onDateRange(filters.fromDate, change.target.value)} className={`${inputClassName} mt-1.5`} />
         </label>
         <label className="text-xs font-semibold text-muted">
           Min price
           <input
             type="number"
-            min="0"
             value={filters.minPrice}
-            onChange={setFilter("minPrice")}
+            onChange={(change) => onPriceRange(change.target.value, filters.maxPrice)}
             placeholder="₹0"
             className={`${inputClassName} mt-1.5`}
           />
@@ -226,9 +201,8 @@ export default function AdminEventTable({
           Max price
           <input
             type="number"
-            min="0"
             value={filters.maxPrice}
-            onChange={setFilter("maxPrice")}
+            onChange={(change) => onPriceRange(filters.minPrice, change.target.value)}
             placeholder="Any"
             className={`${inputClassName} mt-1.5`}
           />
@@ -236,7 +210,7 @@ export default function AdminEventTable({
         <Button
           type="button"
           variant="outline"
-          onClick={() => setFilters({ ...EMPTY_FILTERS })}
+          onClick={onClearFilters}
           className="self-end rounded-xl"
         >
           Clear
@@ -257,14 +231,14 @@ export default function AdminEventTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e9f0f3]">
-            {!loading && !error && filteredEvents.length === 0 && (
+            {!loading && !error && events.length === 0 && (
               <tr>
                 <td colSpan="7" className="px-4 py-10 text-center text-muted">
                   No events match these filters.
                 </td>
               </tr>
             )}
-            {filteredEvents.map((event) => (
+            {events.map((event) => (
               <EventRow
                 key={event.id}
                 event={event}

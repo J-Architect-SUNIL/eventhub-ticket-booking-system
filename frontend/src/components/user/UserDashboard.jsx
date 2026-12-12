@@ -1,4 +1,4 @@
-import { Bookmark, CalendarDays, LayoutDashboard, Ticket, UserRound } from "lucide-react";
+import { CalendarDays, LayoutDashboard, Ticket, UserRound } from "lucide-react";
 import { useState } from "react";
 import DashboardShell from "../layout/DashboardShell.jsx";
 import EventsSection from "../landing/EventsSection.jsx";
@@ -9,7 +9,6 @@ import { useToast } from "../../hooks/useToast.js";
 import { bookEvent } from "../../services/eventService.js";
 import UserEventBrowser from "./UserEventBrowser.jsx";
 import UserBookings from "./UserBookings.jsx";
-import SavedEvents from "./SavedEvents.jsx";
 
 export default function UserDashboard({ user, onSignOut }) {
   const { dashboard, loading, error, reload } = useDashboard(user);
@@ -19,22 +18,22 @@ export default function UserDashboard({ user, onSignOut }) {
     loading: eventsLoading,
     error: eventsError,
     filters,
-    setText,
+    setName,
+    setVenue,
     setCategory,
     setDateRange,
     setPriceRange,
     reload: reloadEvents,
+    applyBooking,
   } = useEvents({ token: user.token });
   const toast = useToast();
   const [bookingEventId, setBookingEventId] = useState(null);
   const bookings = dashboard?.bookings || [];
-  const savedEvents = dashboard?.savedEvents || [];
   const name = user?.name || "Account";
   const email = user?.email || "—";
   const navigation = [
     { href: "#overview", label: "Overview", icon: LayoutDashboard },
     { href: "#tickets", label: "My bookings", icon: Ticket },
-    { href: "#saved", label: "Saved events", icon: Bookmark },
     { href: "#events", label: "Explore events", icon: CalendarDays },
     { href: "#profile", label: "My profile", icon: UserRound },
   ];
@@ -42,9 +41,10 @@ export default function UserDashboard({ user, onSignOut }) {
   async function reserveTickets(event, quantity) {
     setBookingEventId(event.id);
     try {
-      await bookEvent({ token: user.token, userId: user.id, eventId: event.id, quantity });
+      const booking = await bookEvent({ token: user.token, userId: user.id, eventId: event.id, quantity });
+      applyBooking(event.id, quantity, booking?.event?.seatsAvailable);
       toast.show(`${quantity} ${quantity === 1 ? "ticket" : "tickets"} booked.`);
-      await Promise.all([reload(), reloadEvents()]);
+      await reload();
     } catch (bookingError) {
       toast.show(bookingError.message || "Unable to complete the booking.");
     } finally {
@@ -53,7 +53,8 @@ export default function UserDashboard({ user, onSignOut }) {
   }
 
   function resetEventFilters() {
-    setText("");
+    setName("");
+    setVenue("");
     setCategory("");
     setDateRange("", "");
     setPriceRange("", "");
@@ -77,7 +78,8 @@ export default function UserDashboard({ user, onSignOut }) {
             loading={eventsLoading}
             error={eventsError}
             filters={filters}
-            onText={setText}
+            onName={setName}
+            onVenue={setVenue}
             onCategory={setCategory}
             onDateRange={setDateRange}
             onPriceRange={setPriceRange}
@@ -104,9 +106,9 @@ export default function UserDashboard({ user, onSignOut }) {
           <UserBookings id="tickets-list" bookings={bookings} user={user} loading={loading} hasLoadError={Boolean(error)} onReload={reload} />
         </section>
 
-        <SavedEvents id="saved" events={savedEvents} loading={loading} hasLoadError={Boolean(error)} />
         <EventsSection
           id="events"
+          compact
           events={events}
           categories={categories}
           loading={eventsLoading}

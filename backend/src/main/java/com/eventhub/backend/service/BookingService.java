@@ -6,6 +6,7 @@ import com.eventhub.backend.entity.Booking;
 import com.eventhub.backend.entity.Event;
 import com.eventhub.backend.entity.User;
 import com.eventhub.backend.enums.BookingStatus;
+import com.eventhub.backend.exception.ForbiddenOperationException;
 import com.eventhub.backend.exception.ResourceNotFoundException;
 import com.eventhub.backend.mapper.BookingMapper;
 import com.eventhub.backend.repository.BookingRepository;
@@ -102,12 +103,54 @@ public class BookingService {
                 .map(bookingMapper::toResponse)
                 .toList();
     }
+    @Transactional
     public BookingResponse cancelBooking(
             Long bookingId,
             String email
     ) {
-        throw new UnsupportedOperationException(
-                "Booking cancellation not implemented"
+        Booking booking = bookingRepository
+                .findByIdForUpdate(bookingId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Booking not found")
+                );
+
+        if (!booking.getUser().getEmail().equalsIgnoreCase(email)) {
+            throw new ForbiddenOperationException(
+                    "You can only cancel your own bookings"
+            );
+        }
+
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new IllegalArgumentException(
+                    "Booking is already cancelled"
+            );
+        }
+
+        Event event = eventRepository
+                .findByIdForUpdate(booking.getEvent().getId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Event not found")
+                );
+
+        if (!event.getDateTime().isAfter(Instant.now())) {
+            throw new IllegalArgumentException(
+                    "Cannot cancel booking after the event has started"
+            );
+        }
+
+        if (booking.getTickets() > Integer.MAX_VALUE
+                - event.getSeatsAvailable()) {
+            throw new IllegalArgumentException(
+                    "Seat count exceeds maximum allowed limit"
+            );
+        }
+
+        event.setSeatsAvailable(
+                event.getSeatsAvailable() + booking.getTickets()
         );
+
+        booking.setStatus(BookingStatus.CANCELLED);
+
+        return bookingMapper.toResponse(booking);
     }
 }

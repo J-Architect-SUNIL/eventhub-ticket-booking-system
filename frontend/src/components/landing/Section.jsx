@@ -1,7 +1,7 @@
 /** Shared section shell: consistent spacing, optional tinted background and heading block. */
-export default function Section({ id, title, subtitle, tinted = false, action, children }) {
+export default function Section({ id, title, subtitle, tinted = false, compact = false, action, children }) {
   return (
-    <section id={id} aria-labelledby={title ? `${id}-title` : undefined} className={`py-16 sm:py-20 ${tinted ? "bg-alt" : ""}`}>
+    <section id={id} aria-labelledby={title ? `${id}-title` : undefined} className={`${compact ? "py-0" : "py-16 sm:py-20"} ${tinted ? "bg-alt" : ""}`}>
       <div className="mx-auto max-w-[1200px] px-5">
         {title && (
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">

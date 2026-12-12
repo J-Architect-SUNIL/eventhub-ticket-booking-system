@@ -62,6 +62,7 @@ function EventCard({ event, onBook, isBooking }) {
 
 export default function EventsSection({
   id = "events",
+  compact = false,
   events, categories, loading, error, category, filters, bookingEventId,
   onCategory, onDateRange, onPriceRange, onBook, onRetry, onViewAll, authRequired = false,
 }) {
@@ -70,7 +71,7 @@ export default function EventsSection({
     && Number(filters.minPrice) > Number(filters.maxPrice);
 
   return (
-    <Section id={id} tinted title="Events" subtitle="Discover upcoming events and revisit past shows."
+    <Section id={id} tinted compact={compact} title="Events" subtitle="Discover upcoming events and revisit past shows."
       action={!authRequired && <Button variant="outline" onClick={onViewAll}>View all <ArrowRight size={16} /></Button>}>
       {authRequired ? (
         <div role="note" className="rounded-2xl border border-line bg-surface p-6 text-center">

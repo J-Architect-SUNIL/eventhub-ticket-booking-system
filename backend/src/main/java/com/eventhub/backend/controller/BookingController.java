@@ -45,4 +45,16 @@ public class BookingController {
                 bookingService.getMyBookings(jwt.getSubject())
         );
     }
+    @PostMapping("/bookings/{id}/cancel")
+    public ResponseEntity<BookingResponse> cancelBooking(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return ResponseEntity.ok(
+                bookingService.cancelBooking(
+                        id,
+                        jwt.getSubject()
+                )
+        );
+    }
 }

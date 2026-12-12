@@ -1,7 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { eventsApi } from "../api/eventsApi.js";
 import LandingPage from "./LandingPage.jsx";
 
@@ -9,33 +9,40 @@ const eventsRegion = () => within(screen.getByRole("region", { name: /^events$/i
 const demoUser = { id: "demo-user-001", role: "user", name: "Maya Chen", token: "mock-token-demo-user-001" };
 const renderLandingPage = (user = demoUser) => render(<MemoryRouter><LandingPage user={user} /></MemoryRouter>);
 
-test("loads upcoming and past events, filters by category and search, and shows unavailable states", async () => {
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+test("loads upcoming events, filters by category and search, and shows unavailable states", async () => {
   const u = userEvent.setup();
   renderLandingPage();
   expect(await eventsRegion().findByText("Indie Music Festival")).toBeTruthy();
   expect(eventsRegion().getByRole("button", { name: "Sold out" }).disabled).toBe(true);
-  expect(eventsRegion().getByText("Last Night at the Opera")).toBeTruthy();
-  expect(eventsRegion().getByRole("button", { name: "Past event" }).disabled).toBe(true);
+  expect(eventsRegion().queryByText("Last Night at the Opera")).toBeNull();
 
   await u.click(screen.getByRole("button", { name: "Conferences" }));
-  expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull();
-  expect(eventsRegion().getByText("Future Tech Summit")).toBeTruthy();
+  expect(await eventsRegion().findByText("Future Tech Summit")).toBeTruthy();
+  await waitFor(() => expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull());
 
   await u.click(screen.getByRole("button", { name: "All" }));
   await u.type(screen.getByLabelText("Search events"), "kolkata");
   await u.click(screen.getByRole("button", { name: "Search" }));
-  expect(eventsRegion().getByText("An Evening of Stories")).toBeTruthy();
-  expect(eventsRegion().queryByText("Champions Arena")).toBeNull();
+  expect(await eventsRegion().findByText("An Evening of Stories")).toBeTruthy();
+  await waitFor(() => expect(eventsRegion().queryByText("Champions Arena")).toBeNull());
 });
 
 test("selects ticket quantity before creating a booking", async () => {
   const u = userEvent.setup();
+  const fetchEvents = vi.spyOn(eventsApi, "fetchEvents");
   renderLandingPage();
   await eventsRegion().findByText("Indie Music Festival");
+  expect(fetchEvents).toHaveBeenCalledTimes(1);
   await u.clear(screen.getByLabelText("Ticket quantity for Indie Music Festival"));
   await u.type(screen.getByLabelText("Ticket quantity for Indie Music Festival"), "2");
   await u.click(eventsRegion().getAllByRole("button", { name: "Book" })[0]);
   expect(await screen.findByText(/2 tickets booked/i)).toBeTruthy();
+  expect(eventsRegion().getByText("118 seats left")).toBeTruthy();
+  expect(fetchEvents).toHaveBeenCalledTimes(1);
 });
 
 test("filters events by date and price ranges", async () => {
@@ -48,11 +55,11 @@ test("filters events by date and price ranges", async () => {
   await u.type(screen.getByLabelText("From date"), dateValue);
   await u.type(screen.getByLabelText("To date"), dateValue);
   await u.type(screen.getByLabelText("Minimum price"), "1000");
-  expect(eventsRegion().getByText("Future Tech Summit")).toBeTruthy();
-  expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull();
+  expect(await eventsRegion().findByText("Future Tech Summit")).toBeTruthy();
+  await waitFor(() => expect(eventsRegion().queryByText("Indie Music Festival")).toBeNull());
 });
 
-test("public landing avoids the protected events endpoint and signed-in landing requests all events", async () => {
+test("public landing avoids the protected events endpoint and signed-in landing requests upcoming events", async () => {
   const fetchEvents = vi.spyOn(eventsApi, "fetchEvents");
   const publicPage = renderLandingPage(null);
   expect(await screen.findByText("Sign in to browse upcoming events and book tickets.")).toBeTruthy();
@@ -61,7 +68,10 @@ test("public landing avoids the protected events endpoint and signed-in landing 
   publicPage.unmount();
   renderLandingPage(demoUser);
   await eventsRegion().findByText("Indie Music Festival");
-  expect(fetchEvents).toHaveBeenLastCalledWith({ token: demoUser.token });
+  expect(fetchEvents).toHaveBeenLastCalledWith({
+    token: demoUser.token,
+    filters: expect.objectContaining({ name: "", venue: "", category: "" }),
+  });
   fetchEvents.mockRestore();
 });
 

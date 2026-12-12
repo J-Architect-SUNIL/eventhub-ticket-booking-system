@@ -1,4 +1,5 @@
 import { API_URL, http } from "./httpClient.js";
+import { bookingsApi } from "./bookingsApi.js";
 import {
   EVENT_DTOS,
   MOCK_ADMIN_EVENT_STATS,
@@ -25,7 +26,9 @@ const eventDetails = (eventId) => {
 
 export const dashboardApi = {
   fetchUserDashboard: ({ token, userId }) => {
-    if (API_URL) return http("/api/users/me/dashboard", { token });
+    if (API_URL) {
+      return bookingsApi.fetchMyBookings({ token }).then((bookings) => ({ bookings }));
+    }
 
     const dashboard = MOCK_USER_DASHBOARDS[userId];
     if (!dashboard) return mockRequest(null).then(() => { throw new Error("No dashboard data is available for this account."); });
@@ -36,8 +39,6 @@ export const dashboardApi = {
         status: record.status || "confirmed",
         event: eventDetails(record.eventId),
       })),
-      savedEvents: dashboard.savedEventIds.map(eventDetails),
-      eventsAttended: dashboard.eventsAttended,
     });
   },
 

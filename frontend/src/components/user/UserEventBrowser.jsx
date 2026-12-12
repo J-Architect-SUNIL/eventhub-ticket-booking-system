@@ -80,7 +80,8 @@ export default function UserEventBrowser({
   loading,
   error,
   filters,
-  onText,
+  onName,
+  onVenue,
   onCategory,
   onDateRange,
   onPriceRange,
@@ -89,20 +90,25 @@ export default function UserEventBrowser({
   onRetry,
   onClear,
 }) {
-  const invalidDateRange = filters.fromDate && filters.toDate && filters.fromDate > filters.toDate;
-  const invalidPriceRange = filters.minPrice !== "" && filters.maxPrice !== ""
-    && Number(filters.minPrice) > Number(filters.maxPrice);
-
   return (
     <div>
       <div className="mb-4 rounded-2xl border border-[#e2edf2] bg-white p-4 sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-8">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-9">
           <label className="text-xs font-semibold text-muted lg:col-span-2">
-            Name or venue
+            Name
             <input
-              value={filters.text || ""}
-              onChange={(change) => onText(change.target.value)}
-              placeholder="Search events"
+              value={filters.name || ""}
+              onChange={(change) => onName(change.target.value)}
+              placeholder="Search by name"
+              className={`${inputClassName} mt-1.5`}
+            />
+          </label>
+          <label className="text-xs font-semibold text-muted lg:col-span-2">
+            Venue
+            <input
+              value={filters.venue || ""}
+              onChange={(change) => onVenue(change.target.value)}
+              placeholder="Search by venue"
               className={`${inputClassName} mt-1.5`}
             />
           </label>
@@ -141,7 +147,6 @@ export default function UserEventBrowser({
             Min price
             <input
               type="number"
-              min="0"
               value={filters.minPrice || ""}
               onChange={(change) => onPriceRange(change.target.value, filters.maxPrice || "")}
               placeholder="₹0"
@@ -152,7 +157,6 @@ export default function UserEventBrowser({
             Max price
             <input
               type="number"
-              min="0"
               value={filters.maxPrice || ""}
               onChange={(change) => onPriceRange(filters.minPrice || "", change.target.value)}
               placeholder="Any"
@@ -169,16 +173,6 @@ export default function UserEventBrowser({
         {loading ? "Loading events…" : `${events.length} events`}
       </p>
 
-      {invalidDateRange && (
-        <p role="alert" className="mb-4 text-sm text-red-700">
-          The start date must be on or before the end date.
-        </p>
-      )}
-      {invalidPriceRange && (
-        <p role="alert" className="mb-4 text-sm text-red-700">
-          The minimum price must be less than or equal to the maximum price.
-        </p>
-      )}
       {error && (
         <p role="alert" className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
           Couldn’t load events: {error}{" "}
@@ -190,7 +184,7 @@ export default function UserEventBrowser({
         {loading && Array.from({ length: 3 }, (_, index) => (
           <div key={index} className="h-[274px] animate-pulse rounded-2xl bg-white" />
         ))}
-        {!loading && !error && !invalidDateRange && !invalidPriceRange && events.map((event) => (
+        {!loading && !error && events.map((event) => (
           <EventCard
             key={event.id}
             event={event}
@@ -198,7 +192,7 @@ export default function UserEventBrowser({
             isBooking={bookingEventId === event.id}
           />
         ))}
-        {!loading && !error && !invalidDateRange && !invalidPriceRange && events.length === 0 && (
+        {!loading && !error && events.length === 0 && (
           <p className="col-span-full rounded-2xl border border-[#e2edf2] bg-white px-5 py-10 text-center text-muted">
             No events match these filters. Try another search.
           </p>

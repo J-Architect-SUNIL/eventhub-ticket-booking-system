@@ -16,7 +16,21 @@ import { bookEvent } from "../services/eventService.js";
  * Data flow:  LandingPage → useEvents (hook) → eventService (rules) → eventsApi (data) → backend / mock
  */
 export default function LandingPage({ user }) {
-  const { events, categories, counts, loading, error, category, filters, setCategory, setText, setDateRange, setPriceRange, reload } = useEvents({
+  const {
+    events,
+    categories,
+    counts,
+    loading,
+    error,
+    category,
+    filters,
+    setCategory,
+    setText,
+    setDateRange,
+    setPriceRange,
+    reload,
+    applyBooking,
+  } = useEvents({
     enabled: Boolean(user),
     token: user?.token,
   });
@@ -30,9 +44,9 @@ export default function LandingPage({ user }) {
     }
     setBookingEventId(event.id);
     try {
-      await bookEvent({ token: user.token, userId: user.id, eventId: event.id, quantity });
+      const booking = await bookEvent({ token: user.token, userId: user.id, eventId: event.id, quantity });
+      applyBooking(event.id, quantity, booking?.event?.seatsAvailable);
       toast.show(`${quantity} ${quantity === 1 ? "ticket" : "tickets"} booked.`);
-      await reload();
     } catch (bookingError) {
       toast.show(bookingError.message || "Unable to complete the booking.");
     } finally {

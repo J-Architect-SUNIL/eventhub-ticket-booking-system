@@ -12,9 +12,9 @@ test("sends the stored JWT as a Bearer token on API requests", async () => {
   const response = { ok: true, status: 200, json: vi.fn().mockResolvedValue({ success: true }) };
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
 
-  await http("/api/users/me/dashboard");
+  await http("/api/events/search?name=music");
 
-  expect(fetchSpy).toHaveBeenCalledWith("/api/users/me/dashboard", expect.objectContaining({
+  expect(fetchSpy).toHaveBeenCalledWith("/api/events/search?name=music", expect.objectContaining({
     headers: expect.objectContaining({ Authorization: "Bearer backend-jwt-token" }),
   }));
 });
@@ -36,7 +36,7 @@ test("clears an invalid or expired JWT after an authenticated API returns 401", 
   const expiredSession = vi.fn();
   window.addEventListener("eventhub:auth-session-expired", expiredSession);
 
-  await expect(http("/api/admin/dashboard")).rejects.toThrow(/session expired/i);
+  await expect(http("/api/events/search")).rejects.toThrow(/session expired/i);
 
   expect(sessionStorage.getItem("eventhub-auth-session")).toBeNull();
   expect(expiredSession).toHaveBeenCalledOnce();
