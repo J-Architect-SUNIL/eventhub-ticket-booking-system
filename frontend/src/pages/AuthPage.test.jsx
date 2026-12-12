@@ -66,8 +66,7 @@ test("mock admin credentials open the admin dashboard", async () => {
   await user.click(screen.getByRole("button", { name: "Log in" }));
 
   expect(await screen.findByRole("heading", { name: "Welcome, Alex Admin" })).toBeTruthy();
-  await user.click(screen.getAllByRole("button", { name: "Event performance" })[0]);
-  expect(screen.getByRole("heading", { name: "Event performance" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Upcoming events" })).toBeTruthy();
   expect(await screen.findByText("Indie Music Festival")).toBeTruthy();
 });
 
@@ -89,4 +88,20 @@ test("backend login role is normalized and the session survives returning to log
   firstRender.unmount();
   render(<MemoryRouter initialEntries={["/login"]}><App /></MemoryRouter>);
   expect(await screen.findByRole("heading", { name: "Welcome back, Sunil" })).toBeTruthy();
+});
+
+test("expired API sessions return to login with a clear message", async () => {
+  sessionStorage.setItem("eventhub-auth-session", JSON.stringify({
+    id: 1,
+    name: "Sunil",
+    email: "sunil@example.com",
+    role: "user",
+    token: "expired-jwt-token",
+  }));
+  render(<MemoryRouter initialEntries={["/dashboard"]}><App /></MemoryRouter>);
+
+  window.dispatchEvent(new Event("eventhub:auth-session-expired"));
+
+  expect(await screen.findByRole("heading", { name: "Log in to EventHub" })).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toMatch(/session has expired/i);
 });

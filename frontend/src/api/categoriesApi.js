@@ -4,7 +4,7 @@ import { MOCK_CATEGORY_DTOS } from "./mockData.js";
 const mockRequest = (value) => new Promise((resolve) => setTimeout(() => resolve(value), 200));
 
 export const categoriesApi = {
-  fetchCategories: () => API_URL
-    ? http("/api/categories")
+  fetchCategories: ({ token } = {}) => API_URL
+    ? http("/api/categories", { token })
     : mockRequest(MOCK_CATEGORY_DTOS.map((category) => ({ ...category }))),
 };

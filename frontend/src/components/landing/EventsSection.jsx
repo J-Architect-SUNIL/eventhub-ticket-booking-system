@@ -4,6 +4,7 @@ import { ArrowRight, Calendar, LayoutGrid, MapPin } from "lucide-react";
 import { formatDate, formatPrice } from "../../utils/format.js";
 import Section from "./Section.jsx";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 function Chip({ active, icon, children, onClick }) {
   const IconComponent = icon;
@@ -62,7 +63,7 @@ function EventCard({ event, onBook, isBooking }) {
 export default function EventsSection({
   id = "events",
   events, categories, loading, error, category, filters, bookingEventId,
-  onCategory, onDateRange, onPriceRange, onBook, onRetry, onViewAll,
+  onCategory, onDateRange, onPriceRange, onBook, onRetry, onViewAll, authRequired = false,
 }) {
   const invalidDateRange = filters.fromDate && filters.toDate && filters.fromDate > filters.toDate;
   const invalidPriceRange = filters.minPrice !== "" && filters.maxPrice !== ""
@@ -70,7 +71,14 @@ export default function EventsSection({
 
   return (
     <Section id={id} tinted title="Events" subtitle="Discover upcoming events and revisit past shows."
-      action={<Button variant="outline" onClick={onViewAll}>View all <ArrowRight size={16} /></Button>}>
+      action={!authRequired && <Button variant="outline" onClick={onViewAll}>View all <ArrowRight size={16} /></Button>}>
+      {authRequired ? (
+        <div role="note" className="rounded-2xl border border-line bg-surface p-6 text-center">
+          <p className="font-semibold">Sign in to browse upcoming events and book tickets.</p>
+          <Link to="/login" className="mt-3 inline-flex font-bold text-softink hover:underline">Log in to continue</Link>
+        </div>
+      ) : (
+      <>
       <div role="group" aria-label="Filter by category" className="mb-5 flex flex-wrap gap-2.5">
         <Chip active={!category} icon={LayoutGrid} onClick={() => onCategory("")}>All</Chip>
         {categories.map((c) => <Chip key={c.id} active={category === c.id} icon={c.icon} onClick={() => onCategory(c.id)}>{c.label}</Chip>)}
@@ -101,6 +109,8 @@ export default function EventsSection({
         {!loading && !error && events.map((e) => <EventCard key={e.id} event={e} onBook={onBook} isBooking={bookingEventId === e.id} />)}
         {!loading && !error && !invalidDateRange && !invalidPriceRange && events.length === 0 && <p className="col-span-full py-10 text-center text-muted">No events match your search. Try another keyword or category.</p>}
       </div>
+      </>
+      )}
     </Section>
   );
 }

@@ -1,17 +1,16 @@
-import { useState } from "react";
-import { Activity, ArrowRight, LayoutDashboard, Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowRight, LayoutDashboard, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useDashboard } from "../../hooks/useDashboard.js";
-import { addEventSeats, createEvent, deleteEvent, updateEvent } from "../../services/eventService.js";
-import { formatPrice } from "../../utils/format.js";
+import { addEventSeats, createEvent, deleteEvent, getEvents, updateEvent } from "../../services/eventService.js";
 import DashboardShell from "../layout/DashboardShell.jsx";
 import AdminEventForm from "./AdminEventForm.jsx";
 import AdminEventTable from "./AdminEventTable.jsx";
 
 const EMPTY_EVENT = {
+  eventCode: "",
   name: "",
   venue: "",
-  category: "",
+  category: "concert",
   dateTime: "",
   ticketPrice: "",
   seatsAvailable: "",
@@ -23,28 +22,55 @@ function toDateTimeInput(date) {
 }
 
 export default function AdminDashboard({ user, onSignOut }) {
-  const { dashboard, loading, error, reload } = useDashboard(user);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [eventForm, setEventForm] = useState(EMPTY_EVENT);
   const [editingEventId, setEditingEventId] = useState(null);
   const [seatEventId, setSeatEventId] = useState(null);
   const [seatCount, setSeatCount] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [isEventFormOpen, setIsEventFormOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("overview");
   const adminName = user?.name || "EventHub admin";
-  const events = dashboard?.events || [];
-  const metrics = dashboard?.metrics;
+  const token = user?.token;
 
-  const metricCards = metrics ? [
-    { label: "Active events", value: metrics.activeEvents.toLocaleString(), note: "Currently upcoming" },
-    { label: "Ticket bookings", value: metrics.ticketBookings.toLocaleString(), note: "Across all events" },
-    { label: "Registered users", value: metrics.registeredUsers.toLocaleString(), note: "EventHub members" },
-    { label: "Gross ticket sales", value: formatPrice(metrics.grossTicketSales), note: "Before fees and refunds" },
-  ] : [];
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setEvents(await getEvents({ token }));
+    } catch (requestError) {
+      setError(requestError.message || "Unable to load events.");
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
   const navigation = [
     { href: "#overview", label: "Overview", icon: LayoutDashboard },
     { href: "#add-event", label: "Add an event", icon: Plus },
-    { href: "#events", label: "Event performance", icon: Activity },
   ];
+
+  function openNewEventForm() {
+    setEditingEventId(null);
+    setEventForm(EMPTY_EVENT);
+    setFormError("");
+    setIsEventFormOpen(true);
+  }
+
+  function handleSectionChange(section) {
+    if (section === "add-event") {
+      openNewEventForm();
+      return;
+    }
+    setActiveSection(section);
+  }
 
   function handleEventFieldChange(change) {
     const { name, value } = change.target;
@@ -55,18 +81,22 @@ export default function AdminDashboard({ user, onSignOut }) {
     setEditingEventId(event.id);
     setFormError("");
     setEventForm({
+      eventCode: event.code || event.eventCode || "",
       name: event.name,
       venue: event.venue,
       category: event.category,
       dateTime: toDateTimeInput(event.startsAt),
       ticketPrice: String(event.price),
-      seatsAvailable: String(event.seatsAvailable ?? Math.max(0, event.capacity - event.bookings)),
+      seatsAvailable: String(event.seatsAvailable ?? ""),
     });
+    setIsEventFormOpen(true);
   }
 
   function cancelEditingEvent() {
     setEditingEventId(null);
     setEventForm(EMPTY_EVENT);
+    setFormError("");
+    setIsEventFormOpen(false);
   }
 
   async function saveEvent(submitEvent) {
@@ -76,6 +106,7 @@ export default function AdminDashboard({ user, onSignOut }) {
 
     try {
       const event = {
+        eventCode: eventForm.eventCode.trim(),
         name: eventForm.name.trim(),
         venue: eventForm.venue.trim(),
         category: eventForm.category.trim().toLowerCase(),
@@ -140,31 +171,14 @@ export default function AdminDashboard({ user, onSignOut }) {
   }
 
   return (
-    <DashboardShell user={user} onSignOut={onSignOut} roleLabel="Admin" navigation={navigation}>
-      <div id="overview" className="scroll-mt-6">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-softink">Administrator dashboard</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">Welcome, {adminName}</h1>
-            <p className="mt-2 text-muted">Monitor events, ticket activity, and your EventHub community.</p>
-          </div>
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-softink hover:underline">
-            View event site <ArrowRight size={16} />
-          </Link>
-        </div>
-
-        <section aria-label="Administration overview" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {metricCards.map((metric) => (
-            <article key={metric.label} className="rounded-2xl border border-line bg-surface p-5">
-              <p className="text-sm font-semibold text-muted">{metric.label}</p>
-              <p className="mt-4 text-3xl font-extrabold tracking-tight">{metric.value}</p>
-              <p className="mt-1 text-sm text-muted">{metric.note}</p>
-            </article>
-          ))}
-        </section>
-      </div>
-
-      <div id="add-event" className="scroll-mt-6">
+    <DashboardShell
+      user={user}
+      onSignOut={onSignOut}
+      roleLabel="Admin"
+      navigation={navigation}
+      activeSection={activeSection}
+      onActiveSectionChange={handleSectionChange}
+      overlay={isEventFormOpen && (
         <AdminEventForm
           event={eventForm}
           isEditing={editingEventId !== null}
@@ -174,8 +188,25 @@ export default function AdminDashboard({ user, onSignOut }) {
           onSubmit={saveEvent}
           onCancel={cancelEditingEvent}
         />
-      </div>
-      <div id="events" className="scroll-mt-6">
+      )}
+    >
+      <section id="overview" className="scroll-mt-6">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-softink">Administrator dashboard</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">Welcome, {adminName}</h1>
+            <p className="mt-2 text-muted">Manage events and seats for your EventHub community.</p>
+          </div>
+          <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-softink hover:underline">
+            View event site <ArrowRight size={16} />
+          </Link>
+        </div>
+
+        {formError && !isEventFormOpen && (
+          <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {formError}
+          </p>
+        )}
         <AdminEventTable
           events={events}
           loading={loading}
@@ -184,6 +215,7 @@ export default function AdminDashboard({ user, onSignOut }) {
           isSaving={isSaving}
           isAddingSeats={(eventId) => seatEventId === eventId}
           seatCount={seatCount}
+          onCreateEvent={openNewEventForm}
           onEdit={startEditingEvent}
           onDelete={removeEvent}
           onShowSeatForm={(eventId) => {
@@ -195,7 +227,7 @@ export default function AdminDashboard({ user, onSignOut }) {
           onAddSeats={saveAddedSeats}
           onCancelSeats={() => setSeatEventId(null)}
         />
-      </div>
+      </section>
     </DashboardShell>
   );
 }
