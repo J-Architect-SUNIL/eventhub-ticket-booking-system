@@ -3,6 +3,8 @@ package com.eventhub.backend.controller;
 import com.eventhub.backend.dto.request.RegisterRequest;
 import com.eventhub.backend.dto.response.UserResponse;
 import com.eventhub.backend.enums.Role;
+import com.eventhub.backend.exception.GlobalExceptionHandler;
+import com.eventhub.backend.exception.UserAlreadyExistsException;
 import com.eventhub.backend.service.AuthService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,7 @@ class AuthControllerTest {
 
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new AuthController(authService))
+                .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
@@ -67,5 +70,34 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.password").doesNotExist());
 
         verify(authService).register(request);
+    }
+
+    @Test
+    void shouldReturn409WhenEmailAlreadyExists() throws Exception {
+
+        RegisterRequest request = new RegisterRequest(
+                "Sunil",
+                "sunil@example.com",
+                "Password@123"
+        );
+
+        when(authService.register(request))
+                .thenThrow(new UserAlreadyExistsException(
+                        "Email already registered"
+                ));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name": "Sunil",
+                                "email": "sunil@example.com",
+                                "password": "Password@123"
+                            }
+                            """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message")
+                        .value("Email already registered"));
     }
 }
