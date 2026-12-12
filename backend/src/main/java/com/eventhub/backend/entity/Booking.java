@@ -1,5 +1,6 @@
 package com.eventhub.backend.entity;
 
+import com.eventhub.backend.enums.BookingStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;

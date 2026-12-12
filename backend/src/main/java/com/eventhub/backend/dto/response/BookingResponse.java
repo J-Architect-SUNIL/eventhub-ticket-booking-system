@@ -1,6 +1,6 @@
 package com.eventhub.backend.dto.response;
 
-import com.eventhub.backend.entity.BookingStatus;
+import com.eventhub.backend.enums.BookingStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;

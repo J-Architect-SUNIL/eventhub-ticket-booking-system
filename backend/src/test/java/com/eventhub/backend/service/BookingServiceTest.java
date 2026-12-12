@@ -3,6 +3,7 @@ package com.eventhub.backend.service;
 import com.eventhub.backend.dto.request.BookingRequest;
 import com.eventhub.backend.dto.response.BookingResponse;
 import com.eventhub.backend.entity.*;
+import com.eventhub.backend.enums.BookingStatus;
 import com.eventhub.backend.exception.ResourceNotFoundException;
 import com.eventhub.backend.mapper.BookingMapper;
 import com.eventhub.backend.repository.*;
