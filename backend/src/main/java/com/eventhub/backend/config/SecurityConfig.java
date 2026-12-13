@@ -63,6 +63,8 @@ public class SecurityConfig {
                                 "/api/events/*/book"
                         ).authenticated()
 
+                        .requestMatchers("/health").permitAll()
+
                         .anyRequest().authenticated()
                 )
 
