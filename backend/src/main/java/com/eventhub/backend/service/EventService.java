@@ -83,11 +83,7 @@ public class EventService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Event not found"));
 
-        if (bookingRepository.existsByEvent_Id(id)) {
-            throw new ResourceAlreadyExistsException(
-                    "Events with bookings cannot be deleted");
-        }
-
+        bookingRepository.deleteAllByEventId(id);
         eventRepository.delete(event);
     }
 

@@ -139,31 +139,16 @@ class EventServiceTest {
     void shouldDeleteEvent() {
 
         Event event = new Event();
+        event.setId(1L);
 
         when(eventRepository.findByIdForUpdate(1L))
                 .thenReturn(Optional.of(event));
 
         eventService.deleteEvent(1L);
 
-        verify(eventRepository).delete(event);
-    }
-
-    @Test
-    void shouldRejectDeletionOfEventWithBookings() {
-        Event event = new Event();
-        event.setId(1L);
-
-        when(eventRepository.findByIdForUpdate(1L))
-                .thenReturn(Optional.of(event));
-        when(bookingRepository.existsByEvent_Id(1L))
-                .thenReturn(true);
-
-        assertThrows(
-                ResourceAlreadyExistsException.class,
-                () -> eventService.deleteEvent(1L)
-        );
-
-        verify(eventRepository, never()).delete(any(Event.class));
+        InOrder deletionOrder = inOrder(bookingRepository, eventRepository);
+        deletionOrder.verify(bookingRepository).deleteAllByEventId(1L);
+        deletionOrder.verify(eventRepository).delete(event);
     }
 
     @Test
