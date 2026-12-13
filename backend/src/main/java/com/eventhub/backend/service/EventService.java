@@ -5,6 +5,7 @@ import com.eventhub.backend.dto.request.EventRequest;
 import com.eventhub.backend.dto.request.EventSearchRequest;
 import com.eventhub.backend.dto.response.EventResponse;
 import com.eventhub.backend.entity.Event;
+import com.eventhub.backend.repository.BookingRepository;
 import com.eventhub.backend.exception.ResourceAlreadyExistsException;
 import com.eventhub.backend.exception.ResourceNotFoundException;
 import com.eventhub.backend.mapper.EventMapper;
@@ -21,11 +22,14 @@ import java.util.List;
 public class EventService {
 
     private final EventRepository eventRepository;
+    private final BookingRepository bookingRepository;
     private final EventMapper eventMapper;
 
     public EventService(EventRepository eventRepository,
+                        BookingRepository bookingRepository,
                         EventMapper eventMapper) {
         this.eventRepository = eventRepository;
+        this.bookingRepository = bookingRepository;
         this.eventMapper = eventMapper;
     }
 
@@ -75,7 +79,14 @@ public class EventService {
     @Transactional
     public void deleteEvent(Long id) {
 
-        Event event = findEvent(id);
+        Event event = eventRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Event not found"));
+
+        if (bookingRepository.existsByEvent_Id(id)) {
+            throw new ResourceAlreadyExistsException(
+                    "Events with bookings cannot be deleted");
+        }
 
         eventRepository.delete(event);
     }
