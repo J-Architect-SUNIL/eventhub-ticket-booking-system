@@ -1,114 +1,55 @@
 # EventHub — Event management
 
-## Create and update
-```mermaid
-flowchart TD
- A[Admin request] --> B[Security / ADMIN]
- B --> C[Validate EventRequest]
- C --> D{Update?}
- D -->|Yes| E[Find existing event or 404]
- D -->|No| F[Check code uniqueness]
- E --> G[Check code excluding current ID]
- F --> H{Duplicate?}
- G --> H
- H -->|Yes| I[409 Conflict]
- H -->|No| J[Mapper normalizes code and maps fields]
- J --> K[Repository save]
- K --> L[EventResponse / 201 create or 200 update]
-```
+The admin dashboard provides event management controls; the member dashboard provides browsing and filtering.
 
-Event code is trimmed and uppercased; repository checks ignore case. EventRequest validates nonblank fields, future datetime, nonnegative price and seats. Update uses full request fields. A stale absolute seat count in PUT can overwrite newer bookings unless additional coordination is implemented; verify before claiming full concurrency safety.
+## Admin dashboard
 
-### Screenshot evidence
+Event table with search filters and edit, add seats and delete controls.
 
-**Browser admin dashboard.**
+![Admin dashboard](screenshots/admin-dashboard.png)
 
-![Admin Dashboard](screenshots/admin-dashboard.png)
+## Create event
 
-**Browser create event form or successful creation.**
+Add an event dialog with event details and seat count fields.
 
-![Create Event](screenshots/create-event.png)
+![Create event](screenshots/create-event.png)
 
-**Browser edited event and success state.**
+## Update event
 
-![Update Event](screenshots/update-event.png)
+Edit event dialog populated with existing event details.
 
-## Upcoming events and search
-```mermaid
-flowchart TD
- A[Authenticated GET] --> B{Search endpoint?}
- B -->|No| C[Find dateTime after now]
- B -->|Yes| D[Bind EventSearchRequest]
- D --> E[Validate date and price ranges]
- E --> F[EventSpecification]
- F --> G[Combine optional predicates with AND]
- C --> H[Sort by dateTime ascending]
- G --> H
- H --> I[Map entities to response list]
- I --> J[200 JSON array]
-```
+![Update event](screenshots/update-event.png)
 
-Search filters: name and venue case-insensitive contains; category case-insensitive exact match; inclusive start/end dates and min/max prices. Upcoming condition always applies. Empty results return an empty array. JPA Specification avoids writing a repository method for every combination. Literal SQL wildcard escaping is not confirmed.
+## Member dashboard
 
-### Screenshot evidence
+Event cards with prices, availability and booking controls.
 
-**Browser user dashboard with upcoming events.**
+![Member dashboard](screenshots/user-dashboard.png)
 
-![User Dashboard](screenshots/user-dashboard.png)
+## Search
 
-**Browser filters and matching results.**
+Name filter contains summ and displays Summer Music Festival.
 
-![Search Events](screenshots/search-events.png)
+![Search](screenshots/search-events.png)
 
-## Delete
-The admin confirmation warns that deleting the event permanently deletes its associated bookings. On confirmation, the backend deletes dependent booking rows before deleting the event, within one transaction. This avoids foreign key violations. A failure during either deletion must roll back the transaction. The frontend mock mode also removes related bookings and updates event statistics.
+## Deletion-related dashboard
 
-```mermaid
-flowchart TD
- A[Admin selects delete] --> B[Warn about permanent booking deletion]
- B --> C{Confirm?}
- C -->|No| D[No request]
- C -->|Yes| E[DELETE event endpoint / ADMIN]
- E --> F[Begin transaction and retrieve event]
- F --> G{Exists?}
- G -->|No| H[404 Not Found]
- G -->|Yes| I[Delete associated booking rows]
- I --> J[Delete event row]
- J --> K[Commit transaction]
- K --> L[204 No Content]
- L --> M[Refresh event list]
-```
+Dashboard shows two events. Despite the filename, no confirmation dialog is visible.
 
-This is an application-managed dependent deletion policy, not a claim that the database uses ON DELETE CASCADE. Verify that the final implementation coordinates deletion with concurrent booking and cancellation.
+![Deletion-related dashboard](screenshots/delete-event-confirmation.png)
 
-### Screenshot evidence
+## Event list
 
-**Browser deletion success or event removed.**
+Dashboard shows two events and an open add-seats input. This image alone does not establish deletion success.
 
-![Permanent deletion confirmation](screenshots/delete-event-confirmation.png)
-
-![Delete Event](screenshots/delete-event.png)
+![Event list](screenshots/delete-event.png)
 
 ## Add seats
-```mermaid
-flowchart TD
- A[ADMIN / POST add-seats] --> B[Validate positive integer]
- B --> C[Begin transaction]
- C --> D[Lock event row / find or 404]
- D --> E{Would integer overflow?}
- E -->|Yes| F[400 / rollback]
- E -->|No| G[Add seats to current count]
- G --> H[Persist and commit]
- H --> I[200 EventResponse]
-```
 
-Locking coordinates seat addition with booking and cancellation when all use the same event-row lock. Invalid requests must leave state unchanged. Test duplicate codes, missing IDs, range filters, invalid quantities, authorization and concurrent seat operations.
+Combined dashboard captures show the add-seats control and updated availability.
 
-### Screenshot evidence
+![Add seats](screenshots/add-seats.png)
 
-**Browser updated seat count after adding seats.**
+## Deletion implementation note
 
-![Add Seats](screenshots/add-seats.png)
-
-
-> Documentation basis: development conversation and agreed implementation. Final repository and live behavior have not been independently audited. Verify configuration and test results before submission. Spring Boot is outside the assessment’s listed backend frameworks unless approved.
+The developer reports that event deletion removes associated booking rows and the event in one transaction. The DELETE response is captured in [API documentation](API_DOCUMENTATION.md); the warning dialog and dependent-row removal are not independently demonstrated by these screenshots.
