@@ -1,95 +1,69 @@
-# EventHub — REST API contracts
+# EventHub — API documentation
 
-Base URL: `https://eventhub-tdtk.onrender.com`. Local: `http://localhost:8080`. JSON requests use `Content-Type: application/json`. Protected requests use `Authorization: Bearer <token>`. Examples are illustrative, not captured responses.
+The following Postman captures show successful requests. All use localhost:8080 except deletion, which uses the deployed Render backend.
 
-| Method | Path | Access | Success |
-|---|---|---|---|
-| POST | /api/auth/register | Public | 201 UserResponse |
-| POST | /api/auth/login | Public | 200 AuthResponse |
-| POST | /api/events | ADMIN | 201 EventResponse |
-| GET | /api/events | Authenticated | 200 EventResponse[] |
-| GET | /api/events/search | Authenticated | 200 EventResponse[] |
-| PUT | /api/events/{id} | ADMIN | 200 EventResponse |
-| DELETE | /api/events/{id} | ADMIN | 204 no body |
-| POST | /api/events/{id}/book | Authenticated | 201 BookingResponse |
-| POST | /api/events/{id}/add-seats | ADMIN | 200 EventResponse |
-| GET | /api/bookings/me | Authenticated | 200 BookingResponse[] |
-| POST | /api/bookings/{id}/cancel | Owner | 200 BookingResponse |
+## Registration
 
-## Authentication
-Register body: `{"name":"Demo User","email":"demo@example.com","password":"ExamplePass123"}`. Returns `{"id":1,"name":"Demo User","email":"demo@example.com","role":"USER"}`. Invalid input 400; duplicate email 409. Login body: `{"email":"demo@example.com","password":"ExamplePass123"}`. Returns `{"token":"<signed JWT>","user":{...}}`, where user is the registration response shape. Invalid credentials 401; invalid fields 400.
+POST `/api/auth/register` — 201 Created. Response includes user ID, name, email and USER role.
 
-### Screenshot evidence
+![Registration](screenshots/api-register.png)
 
-**Postman POST /api/auth/register, 201; mask password.**
+## Login
 
-![Api Register](screenshots/api-register.png)
+POST `/api/auth/login` — 200 OK. Response contains a token and user details.
 
-**Postman POST /api/auth/login, 200; mask password and token.**
+![Login](screenshots/api-login.png)
 
-![Api Login](screenshots/api-login.png)
+## Create event
 
-## Events
-POST and PUT accept the same full EventRequest:
-```json
-{"eventCode":"EV001","name":"Tech Summit","venue":"Convention Centre","category":"Conference","dateTime":"2027-06-01T10:00:00Z","ticketPrice":500.00,"seatsAvailable":100}
-```
-EventResponse adds numeric `id` to these fields. Date must be future at validation time; price nonnegative with at most two decimal places; seats nonnegative; text fields nonblank. Duplicate code 409; invalid input 400; missing update/delete target 404. GET lists future events sorted by date. DELETE returns 204 with no body after deleting all associated booking rows (including confirmed and cancelled bookings) and then the event in one transaction. This is permanent deletion, not cancellation. Missing event: 404; unauthenticated: 401; non-admin: 403. Existing bookings alone no longer cause 409.
+POST `/api/events` — 201 Created. Summer Music Festival is returned.
 
-Search example: `/api/events/search?name=tech&venue=centre&category=Conference&startDate=2027-01-01T00:00:00Z&endDate=2027-12-31T23:59:59Z&minPrice=100&maxPrice=1000`. All filters optional, combined with AND. Name and venue case-insensitive substring; category case-insensitive equality; date and price bounds inclusive. Invalid ranges 400. No matches returns `[]`.
+![Create event](screenshots/api-create-event.png)
 
-Add seats body: `{"seats":50}`. Positive integer only; returns updated EventResponse. Invalid count/overflow 400; missing event 404.
+## List events
 
-### Screenshot evidence
+GET `/api/events` — 200 OK. Response contains an event array.
 
-**Postman POST /api/events, 201.**
+![List events](screenshots/api-get-events.png)
 
-![Api Create Event](screenshots/api-create-event.png)
+## Search events
 
-**Postman GET /api/events, 200.**
+GET `/api/events/search` — 200 OK. Query filters return Summer Music Festival.
 
-![Api Get Events](screenshots/api-get-events.png)
+![Search events](screenshots/api-search-events.png)
 
-**Postman GET /api/events/search with filters, 200.**
+## Update event
 
-![Api Search Events](screenshots/api-search-events.png)
+PUT `/api/events/{id}` — 200 OK. Updated event details are returned.
 
-**Postman PUT /api/events/{id}, 200.**
+![Update event](screenshots/api-update-event.png)
 
-![Api Update Event](screenshots/api-update-event.png)
+## Delete event
 
-**Postman DELETE /api/events/{id}, 204, using a disposable event that has bookings.**
+DELETE `/api/events/1` on Render — 204 No Content. The response body is empty.
 
-![Api Delete Event](screenshots/api-delete-event.png)
+![Delete event](screenshots/api-delete-event.png)
 
-**Postman POST /api/events/{id}/add-seats, 200.**
+## Add seats
 
-![Api Add Seats](screenshots/api-add-seats.png)
+POST `/api/events/1/add-seats` — 200 OK. Request adds 25 seats; response shows 110 available.
 
-## Bookings
-Book body: `{"tickets":2}`. Returns:
-```json
-{"id":10,"userId":1,"event":{"id":1,"eventCode":"EV001","name":"Tech Summit","venue":"Convention Centre","category":"Conference","dateTime":"2027-06-01T10:00:00Z","ticketPrice":500.00,"seatsAvailable":98},"tickets":2,"totalPrice":1000.00,"bookedAt":"2026-12-13T06:00:00Z","status":"CONFIRMED"}
-```
-Invalid quantity, insufficient seats or started event: 400; missing event/user: 404. User identity comes from JWT subject, not request body. Total price is captured at booking time.
+![Add seats](screenshots/api-add-seats.png)
 
-GET /api/bookings/me returns the authenticated user's bookings, newest first, including cancelled bookings. No bookings: `[]`. Cancel requires no body; returns updated BookingResponse with CANCELLED status and restored seats. Wrong owner 403; already cancelled, started event or overflow 400; missing booking 404.
+## Book tickets
 
-### Screenshot evidence
+POST `/api/events/1/book` — 201 Created. Two tickets, total 690 and CONFIRMED status are shown.
 
-**Postman POST /api/events/{id}/book, 201.**
+![Book tickets](screenshots/api-book-tickets.png)
 
-![Api Book Tickets](screenshots/api-book-tickets.png)
+## My bookings
 
-**Postman GET /api/bookings/me, 200.**
+GET `/api/bookings/me` — 200 OK. Response contains booking records.
 
-![Api My Bookings](screenshots/api-my-bookings.png)
+![My bookings](screenshots/api-my-bookings.png)
 
-**Postman POST /api/bookings/{id}/cancel, 200.**
+## Cancel booking
 
-![Api Cancel Booking](screenshots/api-cancel-booking.png)
+POST `/api/bookings/2/cancel` — 200 OK. Response shows CANCELLED status.
 
-## Errors
-Application error example: `{"status":400,"message":"Insufficient seats available"}`. Validation example: `{"status":400,"message":"Validation failed","errors":{"tickets":"must be greater than 0"}}`. Protected endpoints return 401 for missing/invalid/expired token and 403 for insufficient role. Security filter error bodies may differ. Verify malformed JSON and fractional integer handling in deployed configuration.
-
-> Documentation basis: development conversation and agreed implementation. Final repository and live behavior have not been independently audited. Verify configuration and test results before submission. Spring Boot is outside the assessment’s listed backend frameworks unless approved.
+![Cancel booking](screenshots/api-cancel-booking.png)
