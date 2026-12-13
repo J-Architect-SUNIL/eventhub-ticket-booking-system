@@ -7,6 +7,7 @@ import com.eventhub.backend.dto.response.EventResponse;
 import com.eventhub.backend.entity.Event;
 import com.eventhub.backend.exception.*;
 import com.eventhub.backend.mapper.EventMapper;
+import com.eventhub.backend.repository.BookingRepository;
 import com.eventhub.backend.repository.EventRepository;
 
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,9 @@ class EventServiceTest {
 
     @Mock
     private EventRepository eventRepository;
+
+    @Mock
+    private BookingRepository bookingRepository;
 
     @Spy
     private EventMapper eventMapper = new EventMapper();
@@ -136,7 +140,7 @@ class EventServiceTest {
 
         Event event = new Event();
 
-        when(eventRepository.findById(1L))
+        when(eventRepository.findByIdForUpdate(1L))
                 .thenReturn(Optional.of(event));
 
         eventService.deleteEvent(1L);
@@ -145,9 +149,27 @@ class EventServiceTest {
     }
 
     @Test
+    void shouldRejectDeletionOfEventWithBookings() {
+        Event event = new Event();
+        event.setId(1L);
+
+        when(eventRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(event));
+        when(bookingRepository.existsByEvent_Id(1L))
+                .thenReturn(true);
+
+        assertThrows(
+                ResourceAlreadyExistsException.class,
+                () -> eventService.deleteEvent(1L)
+        );
+
+        verify(eventRepository, never()).delete(any(Event.class));
+    }
+
+    @Test
     void shouldRejectDeletionOfMissingEvent() {
 
-        when(eventRepository.findById(99L))
+        when(eventRepository.findByIdForUpdate(99L))
                 .thenReturn(Optional.empty());
 
         assertThrows(

@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface BookingRepository
         extends JpaRepository<Booking, Long> {
+    boolean existsByEvent_Id(Long eventId);
+
     @EntityGraph(attributePaths = {"event", "user"})
     List<Booking> findByUserEmailIgnoreCaseOrderByBookedAtDesc(
             String email
