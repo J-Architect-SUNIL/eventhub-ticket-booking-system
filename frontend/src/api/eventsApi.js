@@ -1,5 +1,10 @@
 import { API_URL, http } from "./httpClient.js";
-import { EVENT_DTOS, MOCK_ADMIN_EVENT_STATS, MOCK_USER_DASHBOARDS } from "./mockData.js";
+import {
+  EVENT_DTOS,
+  MOCK_ADMIN_EVENT_STATS,
+  MOCK_ADMIN_METRICS,
+  MOCK_USER_DASHBOARDS,
+} from "./mockData.js";
 
 const fakeLatency = (value, ms = 200) => new Promise((resolve) => setTimeout(() => resolve(value), ms));
 const findEvent = (id) => EVENT_DTOS.find((event) => String(event.id) === String(id));
@@ -146,13 +151,28 @@ export const eventsApi = {
     if (API_URL) return http(`/api/events/${eventId}`, { token, method: "DELETE" });
     const index = EVENT_DTOS.findIndex((event) => String(event.id) === String(eventId));
     if (index < 0) return fakeLatency(null).then(() => { throw new Error("Event not found."); });
+    const event = EVENT_DTOS[index];
     const stats = MOCK_ADMIN_EVENT_STATS.find((event) => String(event.eventId) === String(eventId));
-    const hasBookings = stats?.bookings > 0 || Object.values(MOCK_USER_DASHBOARDS)
-      .some((dashboard) => dashboard.bookingRecords.some((record) => String(record.eventId) === String(eventId)));
-    if (hasBookings) {
-      return fakeLatency(null).then(() => { throw new Error("Events with bookings can’t be deleted."); });
-    }
+    const deletedTicketCount = stats?.bookings ?? Object.values(MOCK_USER_DASHBOARDS)
+      .flatMap((dashboard) => dashboard.bookingRecords)
+      .filter((record) => String(record.eventId) === String(eventId) && record.status !== "cancelled")
+      .reduce((total, record) => total + record.tickets, 0);
+
     EVENT_DTOS.splice(index, 1);
+    for (const dashboard of Object.values(MOCK_USER_DASHBOARDS)) {
+      dashboard.bookingRecords = dashboard.bookingRecords
+        .filter((record) => String(record.eventId) !== String(eventId));
+    }
+
+    MOCK_ADMIN_METRICS.ticketBookings = Math.max(
+      0,
+      MOCK_ADMIN_METRICS.ticketBookings - deletedTicketCount,
+    );
+    MOCK_ADMIN_METRICS.grossTicketSales = Math.max(
+      0,
+      MOCK_ADMIN_METRICS.grossTicketSales - event.ticketPrice * deletedTicketCount,
+    );
+
     const statsIndex = MOCK_ADMIN_EVENT_STATS.findIndex((event) => String(event.eventId) === String(eventId));
     if (statsIndex >= 0) MOCK_ADMIN_EVENT_STATS.splice(statsIndex, 1);
     return fakeLatency({ success: true });

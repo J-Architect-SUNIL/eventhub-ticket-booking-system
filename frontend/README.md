@@ -20,7 +20,7 @@ When using the real backend (the local development default or `VITE_API_URL`), t
 - `POST /api/events/{id}/book` with `{ tickets }` and a USER Bearer token → created booking
 - `GET /api/bookings/me` with a USER Bearer token → the signed-in user's booking history
 - `POST /api/bookings/{id}/cancel` with a USER Bearer token and no body → cancelled booking
-- `DELETE /api/events/{id}` with an ADMIN Bearer token → `204 No Content`
+- `DELETE /api/events/{id}` with an ADMIN Bearer token → `204 No Content`; permanently deletes the event and its associated bookings
 
 The events search endpoint is restricted to authenticated USER and ADMIN accounts. Guests see a sign-in prompt instead of an event request. The admin overview and event list are built from `GET /api/events/search`; the backend does not need a separate admin-dashboard endpoint. Authenticated requests send the returned token as a Bearer token. The authenticated user and token are kept in `sessionStorage` until sign-out or the tab session ends. The mock registration is held in memory for the current page session only. Demo-account credentials are exposed only by the mock API and are not displayed when using a real backend.
 

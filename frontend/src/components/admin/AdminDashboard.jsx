@@ -135,7 +135,7 @@ export default function AdminDashboard({ user, onSignOut }) {
   }
 
   async function removeEvent(event) {
-    if (!window.confirm(`Delete "${event.name}"?`)) return;
+    if (!window.confirm(`Delete "${event.name}" and all its bookings? This cannot be undone.`)) return;
     setIsSaving(true);
     setFormError("");
 
